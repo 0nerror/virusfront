@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+.vite/
+.cache/
+*.log
+*.local
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Rebuilt from virusfront-kit/ by scripts/sync-assets.mjs
+public/assets/virusfront/

@@ -1,0 +1,229 @@
+import type { NodeId } from './types';
+
+/** Terrain props that block movement. IDs match the asset kit. */
+export type PropId = 'server_rack' | 'capacitor' | 'cooling_fan' | 'data_conduit';
+export type TileId = 'circuit_tile' | 'highway_tile' | 'corruption_tile' | 'security_tile';
+
+export interface MapNode { type: NodeId; cx: number; cz: number }
+export interface MapProp { id: PropId; cx: number; cz: number; w: number; h: number }
+export interface MapStart { x: number; z: number }
+export interface MapSite { x: number; z: number; name: string }
+
+export interface GameMap {
+  id: string;
+  name: string;
+  description: string;
+  size: number;
+  /** 1 = impassable (cliff, coolant channel, prop). */
+  blocked: Uint8Array;
+  /** 1 = walkable but not buildable (ramps, bridges, roads next to resources). */
+  noBuild: Uint8Array;
+  /** Ground elevation per cell. */
+  height: Float32Array;
+  /** 1 = coolant channel, for rendering. */
+  channel: Uint8Array;
+  tiles: TileId[];
+  nodes: MapNode[];
+  props: MapProp[];
+  starts: MapStart[];
+  expansions: MapSite[];
+  /** Alternative attack routes from start 0 to start 1. */
+  lanes: { name: string; points: { x: number; z: number }[] }[];
+}
+
+/** Paints one half of a map and mirrors every stroke through the center, so both starts are identical. */
+class MapBuilder {
+  readonly blocked: Uint8Array;
+  readonly noBuild: Uint8Array;
+  readonly height: Float32Array;
+  readonly channel: Uint8Array;
+  readonly tiles: TileId[];
+  readonly nodes: MapNode[] = [];
+  readonly props: MapProp[] = [];
+
+  constructor(readonly size: number) {
+    const n = size * size;
+    this.blocked = new Uint8Array(n);
+    this.noBuild = new Uint8Array(n);
+    this.height = new Float32Array(n);
+    this.channel = new Uint8Array(n);
+    this.tiles = new Array<TileId>(n).fill('circuit_tile');
+    for (let i = 0; i < size; i++) for (let b = 0; b < 2; b++) {
+      for (const [x, z] of [[i, b], [i, size - 1 - b], [b, i], [size - 1 - b, i]]) this.blocked[z * size + x] = 1;
+    }
+  }
+
+  private both(x: number, z: number, w: number, h: number, fn: (i: number, dx: number, dz: number) => void): void {
+    for (let dz = 0; dz < h; dz++) for (let dx = 0; dx < w; dx++) {
+      const cx = x + dx, cz = z + dz;
+      if (cx < 0 || cz < 0 || cx >= this.size || cz >= this.size) continue;
+      fn(cz * this.size + cx, dx, dz);
+      fn((this.size - 1 - cz) * this.size + (this.size - 1 - cx), dx, dz);
+    }
+  }
+
+  canal(x: number, z: number, w: number, h: number): void {
+    this.both(x, z, w, h, (i) => { this.blocked[i] = 1; this.channel[i] = 1; });
+  }
+
+  bridge(x: number, z: number, w: number, h: number): void {
+    this.both(x, z, w, h, (i) => { this.blocked[i] = 0; this.noBuild[i] = 1; this.tiles[i] = 'highway_tile'; });
+  }
+
+  /** Raised block whose rim is an impassable cliff until a ramp is cut through it. */
+  plateau(x: number, z: number, w: number, h: number, level: number): void {
+    this.both(x, z, w, h, (i, dx, dz) => {
+      this.height[i] = level;
+      this.channel[i] = 0;
+      this.blocked[i] = dx === 0 || dz === 0 || dx === w - 1 || dz === h - 1 ? 1 : 0;
+      this.tiles[i] = 'security_tile';
+    });
+  }
+
+  /** axis x: rises left to right (from -> to). The mirrored copy rises the opposite way. */
+  ramp(x: number, z: number, w: number, h: number, axis: 'x' | 'z', from: number, to: number): void {
+    this.both(x, z, w, h, (i, dx, dz) => {
+      const t = axis === 'x' ? (dx + 0.5) / w : (dz + 0.5) / h;
+      this.height[i] = from + (to - from) * t;
+      this.blocked[i] = 0; this.noBuild[i] = 1; this.channel[i] = 0;
+      this.tiles[i] = 'highway_tile';
+    });
+  }
+
+  road(x: number, z: number, w: number, h: number): void {
+    this.both(x, z, w, h, (i) => { if (!this.blocked[i]) this.tiles[i] = 'highway_tile'; });
+  }
+
+  zone(x: number, z: number, w: number, h: number, tile: TileId): void {
+    this.both(x, z, w, h, (i) => { if (!this.blocked[i]) this.tiles[i] = tile; });
+  }
+
+  prop(id: PropId, x: number, z: number, w: number, h: number): void {
+    this.both(x, z, w, h, (i) => { this.blocked[i] = 1; });
+    this.props.push({ id, cx: x, cz: z, w, h }, { id, cx: this.size - x - w, cz: this.size - z - h, w, h });
+  }
+
+  node(type: NodeId, cx: number, cz: number): void {
+    this.nodes.push({ type, cx, cz }, { type, cx: this.size - cx - 2, cz: this.size - cz - 2 });
+  }
+
+  /** Arc of 6 processor nodes and 2 memory banks on the outer side of a base centered on x,z. */
+  mineralLine(x: number, z: number, dirX: -1 | 1, dirZ: -1 | 1): void {
+    const at = (type: NodeId, dx: number, dz: number): void => this.node(type, x + dx * dirX - (dirX < 0 ? 1 : 0), z + dz * dirZ - (dirZ < 0 ? 1 : 0));
+    at('processor_node', 8, -2); at('processor_node', 9, 1); at('processor_node', 8, 4);
+    at('processor_node', -2, 8); at('processor_node', 1, 9); at('processor_node', 4, 8);
+    at('memory_bank', 7, 7); at('memory_bank', -5, 7);
+  }
+
+  build(meta: Pick<GameMap, 'id' | 'name' | 'description' | 'starts' | 'expansions' | 'lanes'>): GameMap {
+    return {
+      ...meta, size: this.size, blocked: this.blocked, noBuild: this.noBuild, height: this.height,
+      channel: this.channel, tiles: this.tiles, nodes: this.nodes, props: this.props,
+    };
+  }
+}
+
+function motherboardBasin(): GameMap {
+  const S = 96, b = new MapBuilder(S);
+  // Coolant channel splits the board; three crossings.
+  b.canal(44, 2, 8, 92);
+  b.bridge(44, 12, 8, 7);
+  // Central bus plateau, reached by a ramp on each side.
+  b.plateau(35, 36, 26, 24, 1);
+  b.ramp(32, 44, 4, 8, 'x', 0, 1);
+  // Home bases sit behind a server wall with two exits.
+  b.zone(4, 66, 26, 26, 'security_tile');
+  b.prop('server_rack', 2, 62, 8, 2);
+  b.prop('server_rack', 18, 62, 10, 2);
+  b.prop('server_rack', 30, 62, 2, 10);
+  b.prop('server_rack', 30, 82, 2, 12);
+  // Lane furniture.
+  b.prop('capacitor', 24, 50, 3, 3);
+  b.prop('capacitor', 26, 40, 3, 3);
+  b.prop('cooling_fan', 38, 68, 4, 4);
+  b.prop('cooling_fan', 24, 24, 4, 4);
+  b.prop('data_conduit', 6, 36, 12, 2);
+  b.prop('data_conduit', 34, 24, 2, 8);
+  b.prop('capacitor', 38, 88, 3, 3);
+  b.prop('capacitor', 38, 6, 3, 3);
+  // Traffic arteries.
+  b.road(10, 40, 8, 24); b.road(18, 45, 14, 5); b.road(32, 74, 12, 6); b.road(18, 13, 26, 5); b.road(12, 18, 5, 18);
+  // Main, natural, corner and contested resources.
+  b.mineralLine(16, 79, -1, 1);
+  b.node('processor_node', 4, 44); b.node('processor_node', 4, 47); b.node('processor_node', 4, 50); b.node('processor_node', 5, 53);
+  b.node('memory_bank', 8, 56);
+  b.node('processor_node', 5, 6); b.node('processor_node', 8, 4); b.node('processor_node', 11, 4); b.node('processor_node', 4, 9);
+  b.node('memory_bank', 14, 4); b.node('memory_bank', 4, 12);
+  b.node('memory_bank', 40, 38); b.node('memory_bank', 44, 38); b.node('processor_node', 48, 38);
+  b.node('processor_node', 36, 82); b.node('processor_node', 33, 84);
+  return b.build({
+    id: 'motherboard_basin', name: 'Motherboard Basin',
+    description: 'Two walled bases, three crossings over the coolant channel and a DATA-rich plateau in the middle.',
+    starts: [{ x: 16.5, z: 78.5 }, { x: S - 16.5, z: S - 78.5 }],
+    expansions: [
+      { x: 13.5, z: 48.5, name: 'West Bus' }, { x: S - 13.5, z: S - 48.5, name: 'East Bus' },
+      { x: 13.5, z: 13.5, name: 'North Cache' }, { x: S - 13.5, z: S - 13.5, name: 'South Cache' },
+      { x: 44.5, z: 47.5, name: 'Central Plateau' },
+    ],
+    lanes: [
+      { name: 'Central Plateau', points: [{ x: 30, z: 48 }, { x: 48, z: 48 }, { x: 66, z: 48 }] },
+      { name: 'South Bridge', points: [{ x: 36, z: 78 }, { x: 48, z: 80 }, { x: 60, z: 80 }, { x: 72, z: 60 }] },
+      { name: 'North Bridge', points: [{ x: 22, z: 34 }, { x: 36, z: 15 }, { x: 48, z: 15 }, { x: 60, z: 17 }] },
+    ],
+  });
+}
+
+function cacheCorridor(): GameMap {
+  const S = 80, b = new MapBuilder(S);
+  // Two parallel corridors around a sealed die, linked by a raised middle pass.
+  b.zone(4, 52, 24, 24, 'security_tile');
+  b.prop('server_rack', 2, 48, 9, 2);
+  b.prop('server_rack', 19, 48, 9, 2);
+  b.prop('server_rack', 28, 48, 2, 10);
+  b.prop('server_rack', 28, 68, 2, 10);
+  b.canal(30, 28, 20, 5);
+  b.plateau(28, 33, 24, 14, 1);
+  b.ramp(25, 37, 4, 6, 'x', 0, 1);
+  b.prop('cooling_fan', 38, 62, 4, 4);
+  b.prop('capacitor', 20, 38, 3, 3);
+  b.prop('capacitor', 18, 22, 3, 3);
+  b.prop('data_conduit', 34, 52, 10, 2);
+  b.road(11, 24, 7, 26); b.road(30, 58, 22, 4); b.road(18, 38, 8, 4);
+  b.mineralLine(16, 65, -1, 1);
+  b.node('processor_node', 4, 30); b.node('processor_node', 4, 33); b.node('processor_node', 4, 36); b.node('memory_bank', 4, 27);
+  b.node('processor_node', 6, 4); b.node('processor_node', 9, 4); b.node('processor_node', 4, 7); b.node('memory_bank', 4, 10); b.node('memory_bank', 12, 4);
+  b.node('memory_bank', 33, 35); b.node('memory_bank', 37, 35);
+  return b.build({
+    id: 'cache_corridor', name: 'Cache Corridor',
+    description: 'A tighter board: two outer corridors and a high pass. Early pressure arrives fast.',
+    starts: [{ x: 16.5, z: 64.5 }, { x: S - 16.5, z: S - 64.5 }],
+    expansions: [
+      { x: 13.5, z: 32.5, name: 'West Line' }, { x: S - 13.5, z: S - 32.5, name: 'East Line' },
+      { x: 13.5, z: 13.5, name: 'North Cache' }, { x: S - 13.5, z: S - 13.5, name: 'South Cache' },
+    ],
+    lanes: [
+      { name: 'High Pass', points: [{ x: 24, z: 40 }, { x: 40, z: 40 }, { x: 55, z: 40 }] },
+      { name: 'North Corridor', points: [{ x: 14, z: 34 }, { x: 26, z: 20 }, { x: 46, z: 20 }] },
+      { name: 'South Corridor', points: [{ x: 34, z: 60 }, { x: 54, z: 60 }, { x: 66, z: 46 }] },
+    ],
+  });
+}
+
+const builders: Record<string, () => GameMap> = {
+  motherboard_basin: motherboardBasin,
+  cache_corridor: cacheCorridor,
+};
+const cache = new Map<string, GameMap>();
+
+export const MAP_IDS = Object.keys(builders);
+
+export function getMap(id: string): GameMap {
+  let m = cache.get(id);
+  if (!m) {
+    const make = builders[id];
+    if (!make) throw new Error(`Unknown map: ${id}`);
+    m = make();
+    cache.set(id, m);
+  }
+  return m;
+}

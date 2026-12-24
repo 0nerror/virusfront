@@ -1,0 +1,43 @@
+# Design notes
+
+## Architecture
+
+`Simulation` runs at a fixed 20 ticks per second and owns a `World`: plain serializable state plus derived
+indexes (navigation grid, spatial hash, fog). Humans and AI both change the game only through
+`Simulation.issue(owner, command)`, which returns `{ ok, reason }`; the HUD shows `reason` on disabled buttons.
+Each tick returns events (fire, impact, death, alert...) for the renderer and audio. The simulation never reads them.
+
+The same seed and commands always give the same match, and a loaded save continues exactly like the original.
+Randomness comes only from the seeded generator in the state. Anything added to unit state must be plain data.
+
+A renderer must ask `world.apparent(player, entity)` and `world.canSee(player, entity)` rather than read `entity.def`,
+or it will give away Trojan Probes and cloaked units.
+
+## Rules
+
+- **Economy.** Miners carry 6 CPU or 5 DATA; a node takes 3 at a time and runs out. CPU Clusters and Memory
+  Extractors are drop-offs that speed up nearby mining by 25%. Nothing gives free income.
+- **Costs** are paid when queued. Cancelled units, research and untouched sites refund in full; a site with work
+  done refunds 75%.
+- **Bandwidth** counts queued units, so production cannot pass the cap. Losing supply pauses the next unit.
+- **Placement** needs vision, flat open ground, build coverage, and must not seal off any path.
+- **Elevation.** Ground units cannot see up onto higher ground. Flyers and structures can.
+- **Damage** is `max(damage x type multiplier - armor, 25% of it)`. The table is in `src/data/balance.ts`.
+- **Defeat.** A player with no core survives while a worker and the price of a new core remain. Enemy commanders
+  are out as soon as their last core falls. In Survival, losing every core ends the run.
+- **Difficulty** changes decision speed, economy size and coordination. Enemies pay the same prices, obey the same
+  supply cap and see only through their own fog. Survival waves are spawned by a script, not an economy.
+
+## Factions
+
+- **Virulence** spreads corruption: +15% speed and healing for it, -10% speed and no building for others. Firewall Arrays burn it away.
+- **Lockdown** locks structures after a visible 3 s channel. Kill or immobilize the caster, or clear the lock with Patch Pulse.
+- **Phantom** cloaks and disguises. Packet Sniffer, Rootkit Hunter, scans and Heuristic Analysis reveal it.
+- **Zero Day** weights its army by what it has seen (between half and double its normal mix), prefers the route with
+  fewest known turrets, and its units build up to 30% resistance to repeated damage types.
+
+## Assumptions to check against the kit
+
+- `malware_spore`, `ransom_drone`, `phantom_manta` and `zero_wraith` fly; the other enemy units walk.
+- Footprints: cores 5x5; factories, SOC and Sandbox Facility 4x4; clusters, extractors and hub 3x3; the rest 2x2.
+- Enemy workers and support structures reuse the player models with a faction material.

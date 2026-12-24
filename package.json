@@ -1,0 +1,25 @@
+{
+  "name": "virusfront",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "VIRUSFRONT: System Under Siege - a browser real-time strategy game",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "assets:sync": "node scripts/sync-assets.mjs",
+    "assets:check": "node scripts/sync-assets.mjs --check",
+    "sim": "tsx tools/headless.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
