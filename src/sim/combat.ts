@@ -4,7 +4,7 @@ import { BUILDINGS } from '../data/buildings';
 import type { ArmorClass, DamageType, WeaponDef } from '../data/types';
 import { UNITS } from '../data/units';
 import type { Building, EntityId, Unit, Zone } from './state';
-import type { World } from './world';
+import { SEIZED, type World } from './world';
 
 type Combatant = Unit | Building;
 
@@ -18,7 +18,7 @@ const inZone = (z: Zone, e: { x: number; z: number }): boolean => (z.x - e.x) **
 
 // ---------------------------------------------------------------------- damage
 export function applyDamage(w: World, t: Combatant, amount: number, type: DamageType, bonus: WeaponDef['bonusVs'], source: EntityId, owner: number): void {
-  if (t.hp <= 0) return;
+  if (t.hp <= 0 || (t.kind === 'building' && t.tag === SEIZED)) return;
   if (w.state.mode.flags.masked === t.id) { w.emit({ type: 'absorbed', x: t.x, z: t.z, by: 'barrier' }); alertAttack(w, t); return; }
   const cls = armorClass(t);
   let dmg = amount * DAMAGE_TABLE[type][cls] * (bonus?.[cls] ?? 1);

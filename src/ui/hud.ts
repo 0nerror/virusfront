@@ -10,7 +10,9 @@ import { buildProblem, researchProblem, trainProblem, upgradeProblem } from '../
 import type { SimEvent, Unit } from '../sim/state';
 import { clock, el, image, text, toggle } from './dom';
 import { Minimap } from './minimap';
-import { memorySectors, MISSIONS, type MissionId, objectiveSites } from '../sim/missions';
+import { installations, memorySectors, MISSIONS, type MissionId, objectiveSites, sealProgress } from '../sim/missions';
+import { RANSOM_SECONDS } from '../sim/commands';
+import { SEIZED } from '../sim/world';
 import { ME, type Session } from './session';
 import { Tutorial } from './tutorial';
 
@@ -112,6 +114,12 @@ export class Hud {
       case 'depleted': if (w.fog[ME].explored[w.cellAt(e.x, e.z)]) this.addLog('A resource node is empty', 'warn', e); break;
       case 'objective': { const o = w.state.mode.objectives.find((x) => x.id === e.id); if (o && e.done) this.addLog(`Done: ${o.text}`, 'good'); break; }
       case 'sector': this.addLog(e.owner === ME ? `${e.name} captured` : e.was === ME ? `${e.name} lost` : e.owner >= 0 ? `${e.name} taken by ${FACTIONS[w.state.players[e.owner].faction].name}` : `${e.name} is open`, e.owner === ME ? 'good' : e.was === ME || e.owner >= 0 ? 'bad' : 'warn', e); if (e.was === ME || e.owner > 0) { this.s.lastAlert = { x: e.x, z: e.z }; this.minimap.ping(e.x, e.z); } break;
+      case 'takeover': {
+        const ours = e.owner === ME, name = nameOf(e.def);
+        this.addLog(ours ? `${name} recovered` : e.done ? `${name} taken over by Lockdown` : `${name} is being taken over. Send units to it.`, ours ? 'good' : 'bad', e);
+        if (!ours) { this.s.lastAlert = { x: e.x, z: e.z }; this.minimap.ping(e.x, e.z); }
+        break;
+      }
       case 'wave': this.addLog(`Wave ${e.wave} has breached the board`, 'bad'); break;
       default: break;
     }
@@ -259,7 +267,7 @@ export class Hud {
     while (this.goals.children.length < list.length) this.goals.append(el('li'));
     while (this.goals.children.length > list.length) this.goals.lastElementChild!.remove();
     list.forEach((o, i) => { const li = this.goals.children[i] as HTMLElement; text(li, o.goal > 1 && !o.done ? `${o.text} (${Math.floor(o.progress)}/${o.goal})` : o.text); toggle(li, 'done', o.done); });
-    this.drawHeap();
+    this.drawHeap(); this.drawRansom();
   }
   /** Memory Wars: who holds each sector, and how far each side has got. */
   private drawHeap(): void {
@@ -278,6 +286,28 @@ export class Hud {
     });
     [f.restore, f.overwrite].forEach((v, i) => { const m = this.heap.children[i + 1]; text(m.children[1] as HTMLElement, `${Math.floor(v)}%`); (m.querySelector('i') as HTMLElement).style.width = `${v}%`; });
   }
+  /** Hostile Takeover: the installations, the time to the next deletion, and the offer to pay for more. */
+  private drawRansom(): void {
+    const w = this.s.world, sites = installations(w).filter((q) => q.key), f = w.state.mode.flags;
+    if (!sites.length) return;
+    toggle(this.heap, 'on', true);
+    if (!this.heap.childElementCount) {
+      this.heap.append(
+        el('div', { class: 'sectors sites' }, ...sites.map((q) => el('button', { title: `Look at the ${q.name}`, on: { click: () => this.s.lookAt(q.x, q.z) } }, el('span', { text: q.short })))),
+        el('div', { class: 'ransom' }, el('span'), el('b'), el('button', { class: 'small', on: { click: () => { if (this.s.issue({ type: 'ransom' }).ok) this.refresh(true); } } })));
+    }
+    sites.forEach((q, i) => {
+      const b = this.heap.children[0].children[i] as HTMLElement;
+      b.className = `${q.state === 'ours' ? 'ours' : q.state === 'lost' ? 'gone' : 'sealed'}${q.next ? ' next' : ''}`;
+      b.setAttribute('aria-label', `${q.name}: ${q.state === 'ours' ? 'ours' : q.state === 'lost' ? 'destroyed' : q.next ? 'sealed, next to be deleted' : 'sealed'}`);
+    });
+    const box = this.heap.children[1] as HTMLElement, next = sites.find((q) => q.next), pay = box.children[2] as HTMLButtonElement, open = f.lockout > w.tick, left = Math.max(0, (open ? f.lockout : f.deadline) - w.tick) / TICK_RATE;
+    toggle(box, 'on', f.deadline > 0 || open); toggle(box, 'soon', left < 45); toggle(pay, 'off', open);
+    text(box.children[0] as HTMLElement, open ? 'Lockdown locked out' : next ? `Next deletion: ${next.short}` : 'Next notice'); text(box.children[1] as HTMLElement, clock(left));
+    const short = this.s.player.cpu < f.price;
+    text(pay, `Pay ${f.price} CPU for ${RANSOM_SECONDS}s`); pay.setAttribute('aria-disabled', String(short));
+    pay.title = short ? `Needs ${Math.ceil(f.price - this.s.player.cpu)} more CPU` : 'Pushes the deletion back. Lockdown receives the CPU, and the next payment costs 150 more.';
+  }
   private drawGroups(): void {
     const s = this.s;
     for (let n = 1; n <= 9; n++) {
@@ -295,7 +325,7 @@ export class Hud {
     const s = this.s, w = s.world, sel = s.selected.map((id) => w.entity(id)).filter((e) => e !== undefined);
     toggle(this.info, 'on', sel.length > 0);
     const b0 = sel.length === 1 && sel[0].kind === 'building' ? sel[0] : null;
-    const key = sel.map((e) => { const a = w.apparent(ME, e); return `${e.id}${a.def}`; }).join() + (b0 ? `|${b0.built}${b0.queue.map((q) => q.unit)}${b0.research.map((r) => r.tech)}${!!b0.upgrading}` : '');
+    const key = sel.map((e) => { const a = w.apparent(ME, e); return `${e.id}${a.def}`; }).join() + (b0 ? `|${b0.built}${b0.owner}${b0.queue.map((q) => q.unit)}${b0.research.map((r) => r.tech)}${!!b0.upgrading}` : '');
     if (key !== this.infoKey) { this.infoKey = key; this.live = null; this.info.replaceChildren(); if (sel.length === 1) this.single(sel[0].id); else if (sel.length) this.many(sel.map((e) => e.id)); }
     this.live?.();
   }
@@ -342,7 +372,8 @@ export class Hud {
           if (w.concealed(c)) st.push('Cloaked');
           if (c.cargo > 0) st.push(`Carrying ${Math.floor(c.cargo)} ${c.cargoType.toUpperCase()}`);
           const a = Object.entries(c.adapt).filter(([, v]) => (v ?? 0) > 0.05); if (a.length) st.push(`Resists ${a.map(([k, v]) => `${k} ${Math.round(v! * 100)}%`).join(', ')}`);
-        } else { if (c.lockedUntil > t) st.push(`Locked ${Math.ceil((c.lockedUntil - t) / TICK_RATE)}s`); if (c.built && w.encryptionCover(c)) st.push('Encrypted'); if (!c.built && !c.builders && mine) st.push('Needs a Data Miner'); if (c.level > 1) st.push('Upgraded'); if (w.state.mode.flags.masked === c.id) st.push('Masked: cannot be harmed until the heap is restored'); }
+        } else if (c.tag === SEIZED) { const k = sealProgress(w, c); st.push(k > 0 ? `Breaking the seal: ${Math.floor(k * 100)}%` : 'Sealed. Clear the guards and guns, then keep units beside it.');
+        } else { if (mine && sealProgress(w, c) > 0) st.push(`Being taken over: ${Math.floor(sealProgress(w, c) * 100)}%`); if (c.lockedUntil > t) st.push(`Locked ${Math.ceil((c.lockedUntil - t) / TICK_RATE)}s`); if (c.built && w.encryptionCover(c)) st.push('Encrypted'); if (!c.built && !c.builders && mine) st.push('Needs a Data Miner'); if (c.level > 1) st.push('Upgraded'); if (w.state.mode.flags.masked === c.id) st.push(w.state.mode.mission === 'memory_wars' ? 'Masked: cannot be harmed until the heap is restored' : 'Sealed: cannot be harmed until three installations are recovered'); }
       } else st.push('Mining');
       if (!mine && look.owner >= 0 && look.owner !== ME) st.unshift(FACTIONS[w.state.players[look.owner].faction].name);
       text(state, st.filter(Boolean).join(' · '));

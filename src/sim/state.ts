@@ -225,4 +225,5 @@ export type SimEvent =
   | { type: 'objective'; id: string; done: boolean }
   | { type: 'wave'; wave: number }
   | { type: 'sector'; name: string; /** New holder, or -1. */ owner: number; was: number; x: number; z: number }
+  | { type: 'takeover'; id: EntityId; def: BuildingId; owner: number; was: number; x: number; z: number; /** False when the change of hands has only begun. */ done: boolean }
   | { type: 'outcome'; outcome: Outcome };

@@ -77,12 +77,14 @@ h3 { font-size: 13px; font-weight: 600; color: var(--copper); }
 .coach.done::before { background: var(--good); } .coach.done h2::after { content: " ✓"; color: var(--good); } .coach.done .how, .coach.done .note { opacity: .35; }
 .cmd.guide { border-color: #ffbf6b; animation: guide 1s infinite; }
 @keyframes guide { 0%, 100% { box-shadow: 0 0 0 1px #ffbf6b, 0 0 16px rgba(255, 180, 80, .85); } 50% { box-shadow: 0 0 0 1px #ffbf6b, 0 0 3px rgba(255, 180, 80, .3); } }
-/* Memory Wars */
+/* Memory Wars and Hostile Takeover */
 .heap { display: none; margin-top: 9px; } .heap.on { display: grid; gap: 5px; }
 .sectors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .sectors button { position: relative; overflow: hidden; padding: 2px 0 5px; border: 1px solid #52636e; background: #081624; font-size: 13px; } .sectors button:hover { border-color: #fff; }
 .sectors .ours { border-color: var(--cyan); background: #0c3247; } .sectors .theirs { border-color: var(--violet); background: #26123f; }
 .sectors i { position: absolute; left: 0; bottom: 0; height: 3px; }
+.sites button { padding: 2px 0; } .sites .sealed { border-color: #a8691d; background: #2c1b07; } .sites .gone { opacity: .45; text-decoration: line-through; } .sites .next { box-shadow: inset 0 -3px var(--copper); }
+.ransom { display: none; grid-template-columns: 1fr auto; font-size: 14px; } .ransom.on { display: grid; } .ransom b { font-variant-numeric: tabular-nums; } .ransom.soon b { color: var(--bad); } .ransom button { grid-column: 1 / -1; margin-top: 4px; } .ransom button.off { display: none; } .ransom button[aria-disabled="true"] { opacity: .5; }
 .meter { display: grid; grid-template-columns: 1fr auto; font-size: 13px; } .meter .bar { grid-column: 1 / -1; margin: 1px 0 0; } .meter b { font-variant-numeric: tabular-nums; font-weight: 600; }
 .ours .bar i { background: var(--cyan); } .theirs .bar i { background: var(--violet); }
 

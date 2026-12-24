@@ -10,6 +10,9 @@ import { SpatialGrid } from './spatial';
 import type { Building, Entity, EntityId, GameState, Order, ResourceNode, SimEvent, Unit } from './state';
 
 /** Serializable state plus the derived indexes systems need. Systems are functions over a World. */
+/** Tag of a structure under enemy seal: it does nothing, cannot be targeted, and can be recovered by standing beside it. */
+export const SEIZED = 'seized';
+
 export class World {
   readonly map: GameMap;
   readonly nav: NavGrid;
@@ -154,7 +157,7 @@ export class World {
     return this.fooled(player, e) ? { def: 'data_miner', owner: player } : { def: e.def, owner: e.owner };
   }
   canTarget(player: number, e: Entity): boolean {
-    return e.kind !== 'node' && this.hostile(player, e.owner) && this.canSee(player, e) && !this.fooled(player, e);
+    return e.kind !== 'node' && !(e.kind === 'building' && e.tag === SEIZED) && this.hostile(player, e.owner) && this.canSee(player, e) && !this.fooled(player, e);
   }
 
   // ------------------------------------------------------------------ creation and removal

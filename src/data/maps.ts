@@ -247,10 +247,49 @@ function heapExchange(): GameMap {
   });
 }
 
+/** A server hall: long aisles between racks, a raised floor in the middle and walled corners. */
+function vaultDistrict(): GameMap {
+  const S = 96, b = new MapBuilder(S);
+  b.canal(20, 38, 13, 4);
+  b.bridge(25, 38, 4, 4);
+  b.plateau(38, 38, 20, 20, 1);
+  b.ramp(35, 44, 4, 8, 'x', 0, 1);
+  b.ramp(44, 57, 8, 4, 'z', 1, 0);
+  b.zone(4, 64, 28, 28, 'security_tile');
+  b.prop('server_rack', 2, 60, 8, 2); b.prop('server_rack', 20, 60, 14, 2);
+  b.prop('server_rack', 32, 62, 2, 8); b.prop('server_rack', 32, 82, 2, 12);
+  // Aisles.
+  b.prop('server_rack', 38, 64, 2, 9); b.prop('server_rack', 58, 62, 2, 12); b.prop('server_rack', 64, 62, 2, 12);
+  b.prop('data_conduit', 40, 82, 6, 2); b.prop('server_rack', 60, 82, 9, 2);
+  b.prop('capacitor', 4, 30, 3, 3); b.prop('cooling_fan', 12, 30, 4, 4); b.prop('capacitor', 28, 50, 3, 3); b.prop('cooling_fan', 46, 66, 4, 4);
+  b.prop('server_rack', 4, 22, 9, 2);
+  b.zone(12, 10, 15, 14, 'security_tile'); b.zone(6, 44, 10, 9, 'security_tile'); b.zone(47, 73, 10, 10, 'security_tile');
+  b.road(11, 40, 8, 24); b.road(32, 72, 14, 6); b.road(18, 52, 18, 4); b.road(16, 26, 4, 14);
+  b.mineralLine(16, 79, -1, 1);
+  b.node('memory_bank', 5, 43); b.node('memory_bank', 5, 52); b.node('processor_node', 4, 46); b.node('processor_node', 4, 49); b.node('processor_node', 5, 55);
+  b.node('processor_node', 12, 8); b.node('processor_node', 15, 6); b.node('processor_node', 18, 6); b.node('processor_node', 21, 7); b.node('processor_node', 10, 11); b.node('memory_bank', 9, 15);
+  b.node('memory_bank', 41, 41); b.node('processor_node', 53, 41); b.node('processor_node', 50, 40);
+  return b.build({
+    id: 'vault_district', name: 'Vault District',
+    description: 'A server hall with long aisles between the racks, a raised floor in the middle and two corners worth holding.',
+    starts: [{ x: 16.5, z: 78.5 }, { x: S - 16.5, z: S - 78.5 }],
+    expansions: [
+      { x: 14.5, z: 55.5, name: 'West Annex' }, { x: S - 14.5, z: S - 55.5, name: 'East Annex' },
+      { x: 17.5, z: 13.5, name: 'North Hall' }, { x: S - 17.5, z: S - 13.5, name: 'South Hall' },
+    ],
+    lanes: [
+      { name: 'Raised Floor', points: [{ x: 33, z: 54 }, { x: 47, z: 52 }, { x: 63, z: 42 }] },
+      { name: 'North Hall', points: [{ x: 15, z: 42 }, { x: 20, z: 24 }, { x: 44, z: 18 }] },
+      { name: 'South Hall', points: [{ x: 40, z: 76 }, { x: 57, z: 78 }, { x: 78, z: 72 }] },
+    ],
+  });
+}
+
 const builders: Record<string, () => GameMap> = {
   motherboard_basin: motherboardBasin,
   cache_corridor: cacheCorridor,
   heap_exchange: heapExchange,
+  vault_district: vaultDistrict,
 };
 const cache = new Map<string, GameMap>();
 

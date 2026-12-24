@@ -2,7 +2,7 @@
  * Plays the game in Chromium with real mouse and keyboard input and checks what happened.
  *   node tools/play-check.mjs [screenshot folder]
  * Uses its own dev server, or BASE=http://host/path/ to test a build that is already being served.
- * ONLY=controls,lessons-move,lessons-build,lessons-fight,lessons-resume,memory,endings,window,battle picks scenarios. Set CHROMIUM to a browser binary if the default is not present, SHOTS=1 for full-quality screenshots.
+ * ONLY=controls,lessons-move,lessons-build,lessons-fight,lessons-resume,memory,takeover,endings,window,battle picks scenarios. Set CHROMIUM to a browser binary if the default is not present, SHOTS=1 for full-quality screenshots.
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -331,13 +331,58 @@ const memory = async (g) => {
   await g.game((s) => { const w = s.world; w.state.players[0].stats.dataMined = 60; w.spawnUnit('packet_sniffer', 0, 20, 60); }); await g.skip(1); await g.frames(8);
   expect(await g.game((s) => s.guide.length === 1), 'the gateway is marked');
   await g.game((s) => { for (const c of s.world.cores(1)) c.hp = 0; }); await g.skip(2); await page.locator('.dialog.victory').waitFor({ timeout: 15000 });
+  await page.getByRole('button', { name: 'Next mission' }).click(); await g.frames();
+  expect(/Lockdown/.test(await page.locator('.briefing').textContent()), 'the next mission is Hostile Takeover');
+};
+
+const takeover = async (g) => {
+  const { page, expect } = g, info = () => page.locator('.info').textContent();
+  await g.open(); await g.click('Campaign'); await page.getByRole('radio', { name: /Hostile Takeover/ }).click(); await g.shot('takeover-briefing');
+  await page.getByRole('radio', { name: /Easy/ }).click(); await g.click('Start mission'); await g.frames(10);
+  expect(await g.game((s) => s.world.map.id === 'vault_district' && s.world.state.mode.mission === 'hostile_takeover'), 'Hostile Takeover starts');
+  expect(await g.game((s) => { const u = [...s.world.state.units.values()].find((k) => k.owner === 0); return Math.hypot(u.x - s.view.stage.target.x, u.z - s.view.stage.target.z) < 12; }), 'the camera starts on the squad');
+  expect(await page.locator('.sites .sealed').count() === 5 && !(await page.locator('.ransom').isVisible()), 'five sealed installations and no demand yet'); await g.shot('takeover-start');
+  // A sealed structure explains itself, and a right click sends the squad to it.
+  await page.keyboard.press('p');
+  const relay = await g.game((s) => { const w = s.world; for (const u of [...w.state.units.values()]) if (u.owner === 2 && u.x < 32 && u.z > 60) w.state.units.delete(u.id); w.state.zones.push({ id: w.newId(), type: 'scan', owner: 0, x: 22, z: 78, r: 12, until: w.tick + 1200, pool: 0 }); w.refreshFog(); const b = w.ownedBuildings(2, 'network_relay')[0]; return { x: b.x, z: b.z, id: b.id }; });
+  await g.look(relay.x, relay.z); let p = await g.at(relay.x, relay.z, 0.8); await page.mouse.click(p.x, p.y); await g.frames(10); await g.shot('takeover-sealed');
+  expect(/Sealed\. Clear the guards/.test(await info()) && !(await page.locator('.card.on').count()), 'a sealed structure explains itself and offers no commands');
+  await g.game((s) => s.select([...s.world.state.units.values()].filter((u) => u.owner === 0).map((u) => u.id)));
+  await page.mouse.click(p.x, p.y, { button: 'right' }); await page.keyboard.press('p'); await g.skip(9); await g.frames(8); await g.shot('takeover-breaking');
+  await g.skip(9); await g.frames(10);
+  expect(await g.game((s, id) => s.world.state.buildings.get(id).owner === 0, relay.id), 'standing beside it breaks the seal');
+  expect(/Network Relay recovered/.test(await page.locator('.log').textContent()), 'the log reports it');
+  const kernel = await g.game((s) => { const b = s.world.ownedBuildings(2, 'command_kernel')[0]; return b ? { x: b.x, z: b.z } : null; });
+  if (kernel) { await g.look(kernel.x, kernel.z); p = await g.at(kernel.x, kernel.z, 1); await page.mouse.click(p.x, p.y, { button: 'right' }); await g.skip(22); await g.frames(10); }
+  expect(await g.game((s) => s.world.cores(0).length === 1 && [...s.world.state.units.values()].filter((u) => u.owner === 0 && u.def === 'data_miner').length === 6), 'the kernel and its miners are back');
+  // The demand: a clock, and a button that says why it cannot be pressed.
+  await g.game((s) => { s.player.cpu = 0; }); await g.frames(12); const pay = page.locator('.ransom button');
+  expect(await page.locator('.ransom').isVisible() && await page.locator('.sites .next').count() === 1, 'the next deletion is announced');
+  expect(await pay.getAttribute('aria-disabled') === 'true' && /more CPU/.test(await pay.getAttribute('title')), 'the ransom button explains what is missing');
+  await page.keyboard.press('p'); await g.game((s) => { s.player.cpu = 900; }); await g.frames(12); await g.shot('takeover-ransom');
+  const due = await g.game((s) => s.world.state.mode.flags.deadline); await pay.click(); await g.frames(8);
+  expect(await g.game((s, d) => s.world.state.mode.flags.deadline - d === 1800 && s.player.cpu === 650, due) && /400 CPU/.test(await pay.textContent()), 'paying buys 90 seconds and raises the price');
+  await page.keyboard.press('p');
+  await g.game((s) => { s.world.state.mode.flags.deadline = s.world.tick + 5; }); await g.skip(1); await g.frames(10); await g.shot('takeover-deleted');
+  expect(await page.locator('.sites .gone').count() === 1, 'an installation is deleted');
+  // Lockdown takes back what it has locked.
+  await g.game((s) => { const w = s.world, b = w.ownedBuildings(0, 'network_relay')[0]; for (const u of w.state.units.values()) if (u.owner === 0 && u.def !== 'data_miner') { u.x = 40; u.z = 88; u.orders = []; u.homeX = 40; u.homeZ = 88; } b.lockedUntil = w.tick + 400; for (let i = 0; i < 2; i++) { const e = w.spawnUnit('ransom_drone', 1, b.x + 2, b.z + i); e.tag = 'x'; e.hp = e.maxHp = 1e6; } }); await g.look(relay.x, relay.z); await g.skip(3); await g.frames(10); await g.shot('takeover-seized');
+  expect(/is being taken over/.test(await page.locator('.log').textContent()), 'a takeover is announced while it can still be stopped');
+  await g.skip(6); await g.frames(8); expect(await g.game((s, id) => s.world.state.buildings.get(id)?.owner === 2, relay.id), 'an unguarded locked structure is taken over');
+  // Three fragments turn the key around.
+  await g.game((s) => { const w = s.world; for (const u of [...w.state.units.values()]) if (u.owner === 2) w.state.units.delete(u.id); for (const b of w.ownedBuildings(2, 'firewall_array')) w.removeBuilding(b); for (const d of ['memory_extractor', 'security_operations_center', 'sandbox_facility', 'packet_factory']) { const b = w.ownedBuildings(2, d)[0]; if (b) for (let i = 0; i < 2; i++) { const u = w.spawnUnit('patch_bot', 0, b.x + b.size / 2 + 1, b.z + i); u.orders = [{ type: 'hold' }]; } } }); await g.skip(6); await g.frames(10);
+  expect(await page.locator('.sites .ours').count() === 3 && !(await page.locator('.ransom button').isVisible()) && /Lockdown locked out/.test(await page.locator('.ransom').textContent()), 'three fragments end the demand and show the lockout');
+  const vault = await g.game((s) => { const b = s.world.cores(1)[0]; return { x: b.x, z: b.z, locked: b.lockedUntil > s.world.tick }; }); expect(vault.locked, 'Lockdown is locked out');
+  await g.look(vault.x, vault.z); await g.frames(6); await g.shot('takeover-vault');
+  await g.game((s) => { s.world.state.players[1].cpu = 0; for (const b of s.world.cores(1)) b.hp = 0; });
+  await g.skip(2); await page.locator('.dialog.victory').waitFor({ timeout: 15000 });
   expect(!(await page.getByRole('button', { name: 'Next mission' }).count()), 'no next mission after the last one');
 };
 
 const heavy = { quality: 'medium', size: { width: 1440, height: 860 } };
 // Two batches: software rendering makes every open page compete for the processor.
 await Promise.all([scenario('controls', controls), scenario('lessons-move', lessonsMove), scenario('lessons-build', lessonsBuild), scenario('lessons-fight', lessonsFight)]);
-await Promise.all([scenario('lessons-resume', lessonsResume), scenario('memory', memory), scenario('endings', endings), scenario('window', window_)]);
+await Promise.all([scenario('lessons-resume', lessonsResume), scenario('memory', memory), scenario('takeover', takeover), scenario('endings', endings), scenario('window', window_)]);
 await scenario('battle', battle, process.env.SHOTS ? heavy : {});
 await browser.close(); await server?.close();
 console.log(`${passed} passed, ${failed} failed`);

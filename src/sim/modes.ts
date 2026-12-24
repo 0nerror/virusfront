@@ -36,6 +36,8 @@ function eliminate(w: World): void {
   for (const p of w.state.players) {
     if (p.defeated || p.scripted) continue;
     if (w.cores(p.id, false).length) continue;
+    // A field squad without a base is still in the game while anyone can fight.
+    if (p.id === HUMAN && w.state.mode.flags.field) { if (![...w.state.units.values()].some((u) => u.owner === p.id && UNITS[u.def].weapon)) p.defeated = true; continue; }
     const cost = BUILDINGS[FACTIONS[p.faction].core].cost.cpu;
     let workers = false;
     for (const u of w.state.units.values()) if (u.owner === p.id && UNITS[u.def].traits.includes('worker')) { workers = true; break; }

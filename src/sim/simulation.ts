@@ -36,7 +36,11 @@ export class Simulation {
     const mapId = c.mode === 'campaign' ? mission!.map : c.map, map = getMap(mapId);
     const players: Player[] = [makePlayer(0, (c.mode === 'skirmish' && c.player?.faction) || 'system_defense', 0)];
     if (c.mode === 'survival') SURVIVAL_FACTIONS.forEach((f, i) => players.push({ ...makePlayer(i + 1, f, 1), scripted: true, cpu: 0 }));
-    else players.push(makePlayer(1, mission ? mission.enemy : (c as { enemy: FactionId }).enemy, 1));
+    else {
+      players.push(makePlayer(1, mission ? mission.enemy : (c as { enemy: FactionId }).enemy, 1));
+      // Counts as out of the match, so it never stands between the player and victory.
+      if (mission && 'escrow' in mission) players.push({ ...makePlayer(2, mission.enemy, 1), scripted: true, defeated: true, cpu: 0 });
+    }
     const state: GameState = {
       tick: 0, rng: c.seed | 0, nextId: 1, map: mapId, players, units: new Map(), buildings: new Map(), nodes: new Map(), projectiles: [], zones: [],
       corruption: new Float32Array(map.size * map.size), ai: [], mode: createMode(c.mode, c.mode === 'campaign' ? c.mission : ''),
@@ -91,7 +95,7 @@ export class Simulation {
     w.spatial.rebuild(w.state.units.values());
     if (w.tick % FOG_INTERVAL === 0) w.refreshFog();
     updateMode(w);
-    if (w.state.mode.outcome === 'playing' && !w.state.mode.flags.training) updateAi(w);
+    if (w.state.mode.outcome === 'playing' && !w.state.mode.flags.training && !w.state.mode.flags.field) updateAi(w);
     if (w.navDirty) { w.nav.rebuild(); w.navDirty = false; }
     updateUnits(w);
     solvePaths(w);

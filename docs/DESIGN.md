@@ -56,7 +56,7 @@ or it will give away Trojan Probes and cloaked units.
 
 ## Campaign
 
-`src/sim/missions.ts` holds both missions. Their state lives in `mode.objectives` and `mode.flags` as plain numbers,
+`src/sim/missions.ts` holds every mission. Their state lives in `mode.objectives` and `mode.flags` as plain numbers,
 so saves and replays need nothing extra.
 
 **Guided training** (Initial Infection). `src/ui/tutorial.ts` watches the player and decides when a step is done,
@@ -70,6 +70,18 @@ asleep. When training ends, the enemy's banked resources are cut back to a norma
 - Each held sector gives its owner 1 DATA every 2 seconds.
 - Raiding parties are drawn from the enemy's own trained army. Only the two early saboteurs are scripted.
 - The Gateway cannot be harmed until the heap is restored.
+
+**Hostile Takeover** (`vault_district` map).
+- A third player, the escrow, owns sealed structures and their garrisons. It never thinks, builds or earns, and it
+  counts as defeated from the start so it cannot hold up a victory. Structures tagged `seized` do nothing and cannot be targeted.
+- A seal breaks after 8 seconds with one of your units within 3.5 cells and no armed enemy unit or live gun within 7.
+  Patch Bots count double. Locked structures of yours change hands the same way in 6 seconds, except the kernel.
+- The player starts with a squad only. The enemy commander and the clock start when the kernel is recovered.
+- Three of five installations are needed. Each releases 300 CPU and 60 DATA once. The furthest one still sealed is deleted
+  whenever the clock runs out, unless its seal is being broken at that moment. Losing three is a defeat.
+- The `ransom` command adds 90 seconds and gives the price to the enemy. Lockdown runs few miners, so that money matters.
+- The third fragment locks every Lockdown structure for 85 to 120 seconds and makes the vault vulnerable.
+- Raids are drawn from the enemy's own army. Garrison sizes, clock and raids scale with difficulty (`SITES`, `TERMS`).
 
 ## Music
 

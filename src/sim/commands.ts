@@ -29,8 +29,11 @@ export type Command =
   | { type: 'rally'; building: EntityId; x: number; z: number; target?: EntityId }
   | { type: 'scan'; building: EntityId; x: number; z: number }
   /** Records the step of guided training the player has reached; -1 ends it. */
-  | { type: 'training'; lesson: number };
+  | { type: 'training'; lesson: number }
+  /** Pays Lockdown to push back its next deletion. */
+  | { type: 'ransom' };
 
+export const RANSOM_SECONDS = 90;
 export interface Result { ok: boolean; reason?: string; id?: EntityId }
 const OK: Result = { ok: true };
 const no = (reason: string): Result => ({ ok: false, reason });
@@ -190,6 +193,14 @@ export function formation(w: World, units: Unit[], x: number, z: number): Map<En
 export function execute(w: World, owner: number, c: Command): Result {
   if (w.state.players[owner]?.defeated) return no('Defeated');
   switch (c.type) {
+    case 'ransom': {
+      const f = w.state.mode.flags, p = w.state.players[owner];
+      if (!f.deadline) return no('No ransom is being demanded');
+      if (p.cpu < f.price) return no(`Needs ${Math.ceil(f.price - p.cpu)} more CPU`);
+      p.cpu -= f.price; w.state.players[1].cpu += f.price;
+      f.deadline += secs(RANSOM_SECONDS); f.warned = 0; f.paid++; f.price += 150;
+      return OK;
+    }
     case 'training': {
       const f = w.state.mode.flags;
       if (!f.training) return no('No training in progress');
@@ -278,7 +289,7 @@ function buildingCommand(w: World, owner: number, c: Exclude<BuildingCommand, { 
 
 const inside = (w: World, x: number, z: number): boolean => Number.isFinite(x) && Number.isFinite(z) && x >= 0 && z >= 0 && x < w.map.size && z < w.map.size;
 
-function unitCommand(w: World, owner: number, c: Exclude<Command, Exclude<BuildingCommand, { type: 'resume' }> | { type: 'training' }>): Result {
+function unitCommand(w: World, owner: number, c: Exclude<Command, Exclude<BuildingCommand, { type: 'resume' }> | { type: 'training' | 'ransom' }>): Result {
   const units: Unit[] = [];
   for (const id of new Set(c.units)) {
     const u = w.state.units.get(id);

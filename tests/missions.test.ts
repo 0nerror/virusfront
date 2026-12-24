@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TICK_RATE } from '../src/data/balance';
-import { LESSONS, type LessonId, memorySectors, objectiveSites, practiceTarget } from '../src/sim/missions';
+import { installations, LESSONS, type LessonId, memorySectors, objectiveSites, practiceTarget, sealProgress } from '../src/sim/missions';
 import { Simulation } from '../src/sim/simulation';
 import type { Difficulty } from '../src/sim/state';
 import { core, mine, run, spawn } from './helpers';
@@ -113,6 +113,100 @@ describe('campaign: Memory Wars', () => {
   });
   it('gives the AI a playable board in skirmish', () => {
     const sim = Simulation.create({ mode: 'skirmish', map: 'heap_exchange', enemy: 'virulence', difficulty: 'normal', seed: 3 });
+    run(sim, 1500, () => sim.world.state.mode.outcome !== 'playing');
+    expect(sim.world.state.mode.outcome).toBe('defeat');
+  });
+});
+
+describe('campaign: Hostile Takeover', () => {
+  const start = (difficulty: Difficulty = 'easy') => {
+    const sim = Simulation.create({ mode: 'campaign', mission: 'hostile_takeover', difficulty, seed: 5 });
+    return { sim, w: sim.world, m: sim.world.state.mode, f: sim.world.state.mode.flags, p: sim.world.state.players[0] };
+  };
+  const at = (sim: Simulation, i: number) => sim.world.state.buildings.get(sim.world.state.mode.flags[`site${i}`])!;
+  /** Removes garrisons and live guns, so a rule can be tested without the fighting. */
+  const disarm = (sim: Simulation) => { const w = sim.world; for (const u of w.state.units.values()) if (u.owner === 2) w.state.units.delete(u.id); for (const b of w.ownedBuildings(2, 'firewall_array')) w.removeBuilding(b); w.nav.rebuild(); };
+  const stand = (sim: Simulation, i: number, def: 'spam_blocker' | 'patch_bot' = 'spam_blocker', owner = 0) => { const b = at(sim, i), u = spawn(sim, def, owner, b.x + b.size / 2 + 1.2, b.z); u.tag = 'test'; u.orders = [{ type: 'hold' }]; return u; };
+  const free = (sim: Simulation, ...sites: number[]) => { disarm(sim); for (const i of sites) stand(sim, i); run(sim, 10); };
+  const messages = (ev: ReturnType<typeof run>) => ev.flatMap((e) => (e.type === 'message' ? [e.text] : []));
+
+  it('starts with a squad and a base that is sealed against both sides', () => {
+    const { sim, w, m } = start();
+    expect(w.ownedBuildings(0)).toHaveLength(0); expect(mine(sim, 'data_miner')).toHaveLength(0);
+    expect(installations(w).every((s) => s.state === 'held')).toBe(true); expect(installations(w).filter((s) => s.key)).toHaveLength(5);
+    expect(w.canTarget(0, at(sim, 0))).toBe(false);
+    run(sim, 60); expect(m.outcome).toBe('playing'); expect(at(sim, 0).hp).toBe(at(sim, 0).maxHp);
+    expect(w.ownedBuildings(1)).toHaveLength(1); // the enemy commander waits for the player
+  });
+  it('is lost with the squad, before there is a base', () => {
+    const { sim, w, m } = start();
+    for (const u of w.state.units.values()) if (u.owner === 0) u.hp = 0;
+    run(sim, 1); expect(m.outcome).toBe('defeat');
+  });
+  it('breaks a seal only once guards and guns are gone, and faster with a Patch Bot', () => {
+    const { sim, w } = start(); disarm(sim);
+    const guard = stand(sim, 3, 'spam_blocker', 2); guard.hp = guard.maxHp = 1e6; const us = stand(sim, 3); us.hp = us.maxHp = 1e6;
+    run(sim, 10); expect(sealProgress(w, at(sim, 3))).toBe(0);
+    guard.hp = 0; run(sim, 4); const one = sealProgress(w, at(sim, 3)); expect(one).toBeGreaterThan(0.4); expect(one).toBeLessThan(0.55);
+    stand(sim, 4, 'patch_bot'); run(sim, 4.5); expect(at(sim, 3).owner).toBe(0); expect(at(sim, 4).owner).toBe(0);
+    const gun = w.addBuilding('firewall_array', 2, 43, 49, true, 'guard'), brave = stand(sim, 5); brave.hp = brave.maxHp = 1e6; brave.orders = [{ type: 'hold' }];
+    gun.hp = gun.maxHp = 1e6; run(sim, 12); expect(at(sim, 5).owner).toBe(2);
+    gun.hp = 0; run(sim, 9); expect(at(sim, 5).owner).toBe(0);
+  });
+  it('puts the recovered base to work and starts the clock', () => {
+    const { sim, w, m, f, p } = start(); free(sim, 0, 1, 2);
+    expect(mine(sim, 'data_miner')).toHaveLength(6); expect(f.deadline).toBeGreaterThan(w.tick);
+    const cpu = p.cpu; run(sim, 30); expect(p.cpu).toBeGreaterThan(cpu);
+    expect(m.objectives[0].done).toBe(true); expect(m.objectives[1].hidden).toBe(false); expect(objectiveSites(w)).toHaveLength(5);
+    expect(sim.issue(0, { type: 'train', building: at(sim, 1).id, unit: 'spam_blocker' }).ok).toBe(true);
+    run(sim, 60); expect(w.ownedBuildings(1).length + mine(sim, 'data_miner', 1).length).toBeGreaterThan(5);
+  });
+  it('deletes installations from the far end, but not one being recovered, and is lost after three', () => {
+    const { sim, w, m, f } = start(); free(sim, 0); w.state.ai.length = 0;
+    expect(installations(w).findIndex((s) => s.next)).toBe(7);
+    f.deadline = w.tick + 10; const ev = run(sim, 2);
+    expect(installations(w)[7].state).toBe('lost'); expect(messages(ev).some((t) => /lose one more/.test(t))).toBe(true); expect(m.outcome).toBe('playing');
+    stand(sim, 6); run(sim, 2); f.deadline = w.tick + 5; run(sim, 8); expect(installations(w)[6].state).toBe('ours');
+    for (let i = 0; i < 2; i++) { f.deadline = w.tick + 5; run(sim, 2); }
+    expect(m.outcome).toBe('defeat'); expect(f.failed).toBe(1);
+  });
+  it('takes a ransom that buys time and arms the enemy', () => {
+    const { sim, w, f, p } = start(); expect(sim.issue(0, { type: 'ransom' }).ok).toBe(false);
+    free(sim, 0); w.state.ai.length = 0;
+    p.cpu = 100; expect(sim.issue(0, { type: 'ransom' }).reason).toMatch(/more CPU/);
+    p.cpu = 1000; const due = f.deadline, foe = w.state.players[1].cpu;
+    expect(sim.issue(0, { type: 'ransom' }).ok).toBe(true);
+    expect(p.cpu).toBe(750); expect(w.state.players[1].cpu).toBe(foe + 250); expect(f.deadline).toBe(due + 90 * TICK_RATE); expect(f.price).toBe(400);
+  });
+  it('loses a locked structure nobody guards, but never the kernel, and keeps the key', () => {
+    const { sim, w, f } = start(); free(sim, 0, 3); w.state.ai.length = 0;
+    for (const u of w.state.units.values()) if (u.tag === 'test') u.hp = 0;
+    run(sim, 1);
+    for (const i of [0, 3]) { const b = at(sim, i); b.hp = b.maxHp = 1e6; for (let k = 0; k < 2; k++) stand(sim, i, 'spam_blocker', 1); }
+    run(sim, 10); expect(at(sim, 3).owner).toBe(0); // not while it still works
+    for (const i of [0, 3]) at(sim, i).lockedUntil = w.tick + 12 * TICK_RATE;
+    run(sim, 8); expect(at(sim, 3).owner).toBe(2); expect(at(sim, 0).owner).toBe(0); expect(f.got3).toBe(1);
+  });
+  it('locks Lockdown out with three keys and ends at the vault', () => {
+    const { sim, w, m, f, p } = start(); free(sim, 0, 1, 2); w.state.ai.length = 0;
+    const vault = core(sim, 1), gun = spawn(sim, 'rootkit_hunter', 0, vault.x - 5, vault.z); gun.hp = gun.maxHp = 1e6; sim.issue(0, { type: 'attack', units: [gun.id], target: vault.id });
+    run(sim, 20); expect(vault.hp).toBe(vault.maxHp); expect(f.told).toBe(1);
+    const cpu = p.cpu; free(sim, 3, 4, 5);
+    expect(p.cpu).toBeGreaterThanOrEqual(cpu + 900); expect(f.masked).toBe(0); expect(f.deadline).toBe(0); expect(vault.lockedUntil).toBeGreaterThan(w.tick);
+    expect(m.objectives[1].done).toBe(true); expect(objectiveSites(w)[0].x).toBeCloseTo(vault.x);
+    run(sim, 10); expect(vault.hp).toBeLessThan(vault.maxHp);
+    w.state.players[1].cpu = 0; vault.hp = 0; run(sim, 1); expect(m.outcome).toBe('victory');
+  });
+  it('raids from the enemy army alone, and saves exactly', () => {
+    const { sim, w } = start('normal'); free(sim, 0, 1, 2, 3);
+    const born = run(sim, 330).filter((e) => e.type === 'trained' && e.owner === 1).length;
+    expect([...w.state.units.values()].filter((u) => u.owner === 1).length).toBeLessThanOrEqual(born + 4);
+    expect([...w.state.units.values()].filter((u) => u.owner === 2)).toHaveLength(0);
+    const b = Simulation.load(sim.save()), strip = (s: Simulation) => s.save().replace(/"savedAt":"[^"]*"/, '');
+    run(sim, 60); run(b, 60); expect(strip(b)).toBe(strip(sim));
+  });
+  it('gives the AI a playable board in skirmish', () => {
+    const sim = Simulation.create({ mode: 'skirmish', map: 'vault_district', enemy: 'virulence', difficulty: 'normal', seed: 3 });
     run(sim, 1500, () => sim.world.state.mode.outcome !== 'playing');
     expect(sim.world.state.mode.outcome).toBe('defeat');
   });

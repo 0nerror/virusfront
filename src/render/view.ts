@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BUILDINGS } from '../data/buildings';
-import { memorySectors } from '../sim/missions';
+import { memorySectors, sealProgress } from '../sim/missions';
 import { FACTIONS } from '../data/factions';
 import type { BuildingId, DefId, UnitId } from '../data/types';
 import { UNITS } from '../data/units';
@@ -160,6 +160,12 @@ export class GameView {
       case 'constructed': case 'upgraded': {
         const b = w.state.buildings.get(e.id);
         if (b && this.heard(b.x, b.z)) { fx.burst('shield_pulse', b.x, this.terrain.heightAt(b.x, b.z) + 0.12, b.z, b.size * 1.9, { flat: true }); fx.spray(b.x, 1.2, b.z, 20, 4, BLUE); }
+        break;
+      }
+      case 'takeover': {
+        if (!e.done || !this.heard(e.x, e.z)) break;
+        const y = this.terrain.heightAt(e.x, e.z), size = BUILDINGS[e.def].size, c = e.owner === this.player ? BLUE : AMBER;
+        fx.burst('shield_pulse', e.x, y + 0.12, e.z, size * 2.6, { flat: true, life: 0.8, tint: c }); fx.burst('repair_pulse', e.x, y + 1.2, e.z, size * 1.4, { tint: c }); fx.spray(e.x, y + 1.2, e.z, 30, 5, c);
         break;
       }
       case 'trained': { const u = w.state.units.get(e.id); if (u && this.heard(u.x, u.z)) fx.burst('data_transfer', u.x, this.terrain.heightAt(u.x, u.z) + 0.6, u.z, 1.6, { life: 0.5, rot: 0 }); break; }
@@ -338,6 +344,9 @@ export class GameView {
     if (b.shield > 1) this.fx.dome(b.x, y, b.z, b.size * 0.68, top * 0.95, BLUE.clone().multiplyScalar(0.28));
     if (b.built && b.hp < b.maxHp * 0.45 && Math.random() < dt * 4 * (1 - b.hp / b.maxHp)) this.fx.burst('electrical_explosion', b.x + (Math.random() - 0.5) * b.size * 0.7, y + top * 0.6, b.z + (Math.random() - 0.5) * b.size * 0.7, 1.1);
     if (b.built && !locked && (b.queue[0]?.progress || b.research[0])) this.fx.sprite('data_transfer', b.x, y + top + 0.1, b.z, 1.2, this.time + b.id, 0, false, 0.55);
+    // A change of hands: the ring closes in as the seal breaks, or as the enemy sets one.
+    const seal = sealProgress(w, b);
+    if (seal > 0) { const c = mine ? AMBER : BLUE; this.fx.marker(4, b.x, y, b.z, b.size / 2 + 3.5, c, 0.45); this.fx.marker(2, b.x, y, b.z, b.size / 2 + 3.5 - seal * 2.6, c, 1, this.time); }
     // Encryption in progress: the warning ring closes as the lock lands.
     for (const u of w.state.units.values()) if (u.channel?.target === b.id && (this.reveal || w.canSee(me, u))) {
       const left = (u.channel.endsAt - w.tick) / 60;
