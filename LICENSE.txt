@@ -1,5 +1,5 @@
 Silicon Siege
-Required Notice: Copyright 2026 0nerror (https://0nerror.github.io/silicon-siege/)
+Required Notice: Copyright 2026 0nerror (https://0nerror.github.io/virusfront/)
 
 The three.js library is other people's work under its own free license (MIT), and is not covered by this license. See THIRD-PARTY.txt.
 

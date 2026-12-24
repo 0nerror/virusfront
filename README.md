@@ -3,7 +3,7 @@
 A real-time strategy game set inside a computer. You run System Defense against four malware factions:
 Virulence, Lockdown, Phantom and Zero Day. Built with TypeScript, Three.js and Vite as a static site.
 
-Repository: https://github.com/0nerror/silicon-siege
+Repository: https://github.com/0nerror/virusfront
 
 ## Status
 
@@ -32,10 +32,10 @@ No touch controls. Some browsers reserve Ctrl+number for tabs; Alt+number also s
 Needs Node.js 20 or newer and Git.
 
 ```bash
-git clone https://github.com/0nerror/silicon-siege.git
+git clone https://github.com/0nerror/virusfront.git
 ```
 ```bash
-cd silicon-siege && npm ci
+cd virusfront && npm ci
 ```
 ```bash
 npm run dev
