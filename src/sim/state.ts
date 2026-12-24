@@ -213,7 +213,7 @@ export type SimEvent =
   | { type: 'absorbed'; x: number; z: number; by: ZoneType }
   | { type: 'death'; id: EntityId; def: DefId; owner: number; x: number; z: number; building: boolean }
   | { type: 'ability'; ability: AbilityId; caster: EntityId; x: number; z: number; tx: number; tz: number; radius: number }
-  | { type: 'telegraph'; ability: AbilityId; caster: EntityId; target: EntityId; seconds: number }
+  | { type: 'telegraph'; ability: AbilityId; caster: EntityId; target: EntityId; /** Whose structure is threatened. */ owner: number; seconds: number }
   | { type: 'locked'; id: EntityId; seconds: number }
   | { type: 'placed' | 'constructed' | 'upgraded'; id: EntityId; owner: number; def: BuildingId }
   | { type: 'trained'; id: EntityId; owner: number; def: UnitId; at: EntityId }

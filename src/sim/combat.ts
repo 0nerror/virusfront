@@ -199,7 +199,7 @@ export function castAbility(w: World, u: Unit, target: Combatant | undefined, x:
     u.channel = { ability: a.id, target: target.id, endsAt: w.tick + secs(time) };
     u.moving = false;
     u.revealedUntil = Math.max(u.revealedUntil, w.tick + secs(time));
-    w.emit({ type: 'telegraph', ability: a.id, caster: u.id, target: target.id, seconds: time });
+    w.emit({ type: 'telegraph', ability: a.id, caster: u.id, target: target.id, owner: target.owner, seconds: time });
     return;
   }
   u.abilityReadyAt = w.tick + abilityCooldown(w, u);
