@@ -1,0 +1,20 @@
+{
+  "modelCount": 47,
+  "atlasCount": 79,
+  "renderedFrameCount": 1176,
+  "transparentFrames": 1176,
+  "clippedFrames": [],
+  "warnings": [
+    "port_scanner/attack: visually identical frames; removed atlas and set idle fallback",
+    "sandbox_unit/attack: visually identical frames; removed atlas and set idle fallback",
+    "data_miner/attack: visually identical frames; removed atlas and set idle fallback"
+  ],
+  "unitCount": 23,
+  "buildingCount": 14,
+  "terrainCount": 10,
+  "effectAtlases": 12,
+  "uiIcons": 37,
+  "manifestPathsVerified": 175,
+  "modelBuffersEmbedded": true,
+  "inspectorStatus": "JavaScript syntax checked; browser smoke test unavailable because the local Chromium executable is missing."
+}

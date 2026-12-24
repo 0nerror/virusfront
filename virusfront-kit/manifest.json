@@ -1,0 +1,2342 @@
+{
+  "schemaVersion": 1,
+  "game": "Virusfront: System Under Siege",
+  "spriteConvention": {
+    "unitDirections": [
+      "S",
+      "SE",
+      "E",
+      "NE",
+      "N",
+      "NW",
+      "W",
+      "SW"
+    ],
+    "layout": "direction rows, animation frame columns",
+    "origin": "top-left image coordinates",
+    "cellUnits": 128,
+    "cellStructures": 256,
+    "unitPixelsPerWorldUnit": 36,
+    "unitFacing": "screen heading relative to camera",
+    "glbFacing": "local +Z, Y-up",
+    "atlasFiltering": "nearest or linear without mipmaps; inset UVs half a pixel"
+  },
+  "assets": {
+    "port_scanner": {
+      "id": "port_scanner",
+      "type": "unit",
+      "faction": "system_defense",
+      "model": "models/port_scanner.glb",
+      "modelInfo": {
+        "meshes": 53,
+        "nodes": 61,
+        "materialCount": 7,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/port_scanner_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "move": "idle",
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect",
+        "attack": "idle"
+      }
+    },
+    "umbrella_interceptor": {
+      "id": "umbrella_interceptor",
+      "type": "unit",
+      "faction": "system_defense",
+      "model": "models/umbrella_interceptor.glb",
+      "modelInfo": {
+        "meshes": 24,
+        "nodes": 28,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/umbrella_interceptor_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/umbrella_interceptor_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/umbrella_interceptor_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "quarantine_drone": {
+      "id": "quarantine_drone",
+      "type": "unit",
+      "faction": "system_defense",
+      "model": "models/quarantine_drone.glb",
+      "modelInfo": {
+        "meshes": 17,
+        "nodes": 19,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/quarantine_drone_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/quarantine_drone_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "attack": "idle",
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "patch_bot": {
+      "id": "patch_bot",
+      "type": "unit",
+      "faction": "system_defense",
+      "model": "models/patch_bot.glb",
+      "modelInfo": {
+        "meshes": 31,
+        "nodes": 39,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/patch_bot_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/patch_bot_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/patch_bot_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "sandbox_unit": {
+      "id": "sandbox_unit",
+      "type": "unit",
+      "faction": "system_defense",
+      "model": "models/sandbox_unit.glb",
+      "modelInfo": {
+        "meshes": 52,
+        "nodes": 59,
+        "materialCount": 7,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/sandbox_unit_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "move": "idle",
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect",
+        "attack": "idle"
+      }
+    },
+    "ddos_sinkhole": {
+      "id": "ddos_sinkhole",
+      "type": "unit",
+      "faction": "system_defense",
+      "model": "models/ddos_sinkhole.glb",
+      "modelInfo": {
+        "meshes": 59,
+        "nodes": 67,
+        "materialCount": 7,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/ddos_sinkhole_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/ddos_sinkhole_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "move": "idle",
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "data_miner": {
+      "id": "data_miner",
+      "type": "unit",
+      "faction": "system_defense",
+      "model": "models/data_miner.glb",
+      "modelInfo": {
+        "meshes": 56,
+        "nodes": 63,
+        "materialCount": 7,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/data_miner_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "move": "idle",
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect",
+        "attack": "idle"
+      }
+    },
+    "command_kernel": {
+      "id": "command_kernel",
+      "type": "building",
+      "faction": "system_defense",
+      "model": "models/command_kernel.glb",
+      "modelInfo": {
+        "meshes": 31,
+        "nodes": 32,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/command_kernel_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "packet_factory": {
+      "id": "packet_factory",
+      "type": "building",
+      "faction": "system_defense",
+      "model": "models/packet_factory.glb",
+      "modelInfo": {
+        "meshes": 25,
+        "nodes": 26,
+        "materialCount": 6,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/packet_factory_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "firewall_array": {
+      "id": "firewall_array",
+      "type": "building",
+      "faction": "system_defense",
+      "model": "models/firewall_array.glb",
+      "modelInfo": {
+        "meshes": 27,
+        "nodes": 30,
+        "materialCount": 6,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/firewall_array_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "security_operations_center": {
+      "id": "security_operations_center",
+      "type": "building",
+      "faction": "system_defense",
+      "model": "models/security_operations_center.glb",
+      "modelInfo": {
+        "meshes": 27,
+        "nodes": 28,
+        "materialCount": 6,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/security_operations_center_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "network_relay": {
+      "id": "network_relay",
+      "type": "building",
+      "faction": "system_defense",
+      "model": "models/network_relay.glb",
+      "modelInfo": {
+        "meshes": 23,
+        "nodes": 24,
+        "materialCount": 6,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/network_relay_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "sandbox_facility": {
+      "id": "sandbox_facility",
+      "type": "building",
+      "faction": "system_defense",
+      "model": "models/sandbox_facility.glb",
+      "modelInfo": {
+        "meshes": 27,
+        "nodes": 28,
+        "materialCount": 6,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/sandbox_facility_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "encryption_node": {
+      "id": "encryption_node",
+      "type": "building",
+      "faction": "system_defense",
+      "model": "models/encryption_node.glb",
+      "modelInfo": {
+        "meshes": 15,
+        "nodes": 16,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/encryption_node_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "circuit_tile": {
+      "id": "circuit_tile",
+      "type": "terrain",
+      "faction": "terrain",
+      "model": "models/circuit_tile.glb",
+      "modelInfo": {
+        "meshes": 11,
+        "nodes": 12,
+        "materialCount": 3,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/circuit_tile_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {}
+    },
+    "highway_tile": {
+      "id": "highway_tile",
+      "type": "terrain",
+      "faction": "terrain",
+      "model": "models/highway_tile.glb",
+      "modelInfo": {
+        "meshes": 14,
+        "nodes": 15,
+        "materialCount": 4,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/highway_tile_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {}
+    },
+    "corruption_tile": {
+      "id": "corruption_tile",
+      "type": "terrain",
+      "faction": "virulence",
+      "model": "models/corruption_tile.glb",
+      "modelInfo": {
+        "meshes": 27,
+        "nodes": 28,
+        "materialCount": 3,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/corruption_tile_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {}
+    },
+    "security_tile": {
+      "id": "security_tile",
+      "type": "terrain",
+      "faction": "terrain",
+      "model": "models/security_tile.glb",
+      "modelInfo": {
+        "meshes": 12,
+        "nodes": 13,
+        "materialCount": 3,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/security_tile_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {}
+    },
+    "processor_node": {
+      "id": "processor_node",
+      "type": "terrain",
+      "faction": "terrain",
+      "model": "models/processor_node.glb",
+      "modelInfo": {
+        "meshes": 41,
+        "nodes": 42,
+        "materialCount": 6,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/processor_node_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {}
+    },
+    "capacitor": {
+      "id": "capacitor",
+      "type": "terrain",
+      "faction": "terrain",
+      "model": "models/capacitor.glb",
+      "modelInfo": {
+        "meshes": 16,
+        "nodes": 17,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/capacitor_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {}
+    },
+    "cooling_fan": {
+      "id": "cooling_fan",
+      "type": "terrain",
+      "faction": "terrain",
+      "model": "models/cooling_fan.glb",
+      "modelInfo": {
+        "meshes": 20,
+        "nodes": 21,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/cooling_fan_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {}
+    },
+    "data_conduit": {
+      "id": "data_conduit",
+      "type": "terrain",
+      "faction": "terrain",
+      "model": "models/data_conduit.glb",
+      "modelInfo": {
+        "meshes": 12,
+        "nodes": 13,
+        "materialCount": 4,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/data_conduit_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {}
+    },
+    "spam_blocker": {
+      "id": "spam_blocker",
+      "type": "unit",
+      "faction": "system_defense",
+      "model": "models/spam_blocker.glb",
+      "modelInfo": {
+        "meshes": 34,
+        "nodes": 43,
+        "materialCount": 6,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/spam_blocker_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/spam_blocker_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/spam_blocker_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "firewall_trooper": {
+      "id": "firewall_trooper",
+      "type": "unit",
+      "faction": "system_defense",
+      "model": "models/firewall_trooper.glb",
+      "modelInfo": {
+        "meshes": 38,
+        "nodes": 47,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/firewall_trooper_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/firewall_trooper_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/firewall_trooper_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "rootkit_hunter": {
+      "id": "rootkit_hunter",
+      "type": "unit",
+      "faction": "system_defense",
+      "model": "models/rootkit_hunter.glb",
+      "modelInfo": {
+        "meshes": 43,
+        "nodes": 53,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/rootkit_hunter_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/rootkit_hunter_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/rootkit_hunter_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "malware_spore": {
+      "id": "malware_spore",
+      "type": "unit",
+      "faction": "virulence",
+      "model": "models/malware_spore.glb",
+      "modelInfo": {
+        "meshes": 24,
+        "nodes": 26,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/malware_spore_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/malware_spore_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "attack": "idle",
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "encryptor": {
+      "id": "encryptor",
+      "type": "unit",
+      "faction": "lockdown",
+      "model": "models/encryptor.glb",
+      "modelInfo": {
+        "meshes": 68,
+        "nodes": 77,
+        "materialCount": 7,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/encryptor_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/encryptor_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "move": "idle",
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "cipher_siege": {
+      "id": "cipher_siege",
+      "type": "unit",
+      "faction": "lockdown",
+      "model": "models/cipher_siege.glb",
+      "modelInfo": {
+        "meshes": 72,
+        "nodes": 82,
+        "materialCount": 7,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/cipher_siege_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/cipher_siege_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "move": "idle",
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "ransom_drone": {
+      "id": "ransom_drone",
+      "type": "unit",
+      "faction": "lockdown",
+      "model": "models/ransom_drone.glb",
+      "modelInfo": {
+        "meshes": 18,
+        "nodes": 20,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/ransom_drone_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/ransom_drone_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "attack": "idle",
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "phantom_manta": {
+      "id": "phantom_manta",
+      "type": "unit",
+      "faction": "phantom",
+      "model": "models/phantom_manta.glb",
+      "modelInfo": {
+        "meshes": 27,
+        "nodes": 31,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/phantom_manta_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/phantom_manta_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/phantom_manta_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "trojan_probe": {
+      "id": "trojan_probe",
+      "type": "unit",
+      "faction": "phantom",
+      "model": "models/trojan_probe.glb",
+      "modelInfo": {
+        "meshes": 18,
+        "nodes": 20,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/trojan_probe_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/trojan_probe_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "attack": "idle",
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "zero_titan": {
+      "id": "zero_titan",
+      "type": "unit",
+      "faction": "zero_day",
+      "model": "models/zero_titan.glb",
+      "modelInfo": {
+        "meshes": 80,
+        "nodes": 91,
+        "materialCount": 7,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/zero_titan_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/zero_titan_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "move": "idle",
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "zero_wraith": {
+      "id": "zero_wraith",
+      "type": "unit",
+      "faction": "zero_day",
+      "model": "models/zero_wraith.glb",
+      "modelInfo": {
+        "meshes": 27,
+        "nodes": 31,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.77
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/zero_wraith_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/zero_wraith_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/zero_wraith_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "cpu_cluster": {
+      "id": "cpu_cluster",
+      "type": "building",
+      "faction": "system_defense",
+      "model": "models/cpu_cluster.glb",
+      "modelInfo": {
+        "meshes": 39,
+        "nodes": 40,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/cpu_cluster_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "memory_extractor": {
+      "id": "memory_extractor",
+      "type": "building",
+      "faction": "system_defense",
+      "model": "models/memory_extractor.glb",
+      "modelInfo": {
+        "meshes": 42,
+        "nodes": 43,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/memory_extractor_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "infection_core": {
+      "id": "infection_core",
+      "type": "building",
+      "faction": "virulence",
+      "model": "models/infection_core.glb",
+      "modelInfo": {
+        "meshes": 37,
+        "nodes": 38,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/infection_core_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "ransom_vault": {
+      "id": "ransom_vault",
+      "type": "building",
+      "faction": "lockdown",
+      "model": "models/ransom_vault.glb",
+      "modelInfo": {
+        "meshes": 35,
+        "nodes": 36,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/ransom_vault_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "phantom_gateway": {
+      "id": "phantom_gateway",
+      "type": "building",
+      "faction": "phantom",
+      "model": "models/phantom_gateway.glb",
+      "modelInfo": {
+        "meshes": 33,
+        "nodes": 34,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/phantom_gateway_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "zero_nexus": {
+      "id": "zero_nexus",
+      "type": "building",
+      "faction": "zero_day",
+      "model": "models/zero_nexus.glb",
+      "modelInfo": {
+        "meshes": 35,
+        "nodes": 36,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/zero_nexus_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "packet_sniffer": {
+      "id": "packet_sniffer",
+      "type": "unit",
+      "faction": "system_defense",
+      "model": "models/packet_sniffer.glb",
+      "modelInfo": {
+        "meshes": 31,
+        "nodes": 39,
+        "materialCount": 4,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.66
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/packet_sniffer_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/packet_sniffer_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/packet_sniffer_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "worm_runner": {
+      "id": "worm_runner",
+      "type": "unit",
+      "faction": "virulence",
+      "model": "models/worm_runner.glb",
+      "modelInfo": {
+        "meshes": 37,
+        "nodes": 45,
+        "materialCount": 4,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.66
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/worm_runner_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/worm_runner_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/worm_runner_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "infection_brood": {
+      "id": "infection_brood",
+      "type": "unit",
+      "faction": "virulence",
+      "model": "models/infection_brood.glb",
+      "modelInfo": {
+        "meshes": 37,
+        "nodes": 45,
+        "materialCount": 4,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.66
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/infection_brood_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/infection_brood_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/infection_brood_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "rootkit_stalker": {
+      "id": "rootkit_stalker",
+      "type": "unit",
+      "faction": "phantom",
+      "model": "models/rootkit_stalker.glb",
+      "modelInfo": {
+        "meshes": 35,
+        "nodes": 43,
+        "materialCount": 4,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.66
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/rootkit_stalker_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/rootkit_stalker_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/rootkit_stalker_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "zero_hydra": {
+      "id": "zero_hydra",
+      "type": "unit",
+      "faction": "zero_day",
+      "model": "models/zero_hydra.glb",
+      "modelInfo": {
+        "meshes": 35,
+        "nodes": 43,
+        "materialCount": 4,
+        "embedded": true
+      },
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.66
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/zero_hydra_idle.png",
+          "columns": 1,
+          "rows": 8,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "texture": "sprites/zero_hydra_move.png",
+          "columns": 4,
+          "rows": 8,
+          "framesPerDirection": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "texture": "sprites/zero_hydra_attack.png",
+          "columns": 3,
+          "rows": 8,
+          "framesPerDirection": 3,
+          "fps": 10,
+          "loop": false
+        }
+      },
+      "runtimeFallbacks": {
+        "damage": "runtime hit flash + impact effect",
+        "death": "runtime shrink/fade + destruction effect"
+      }
+    },
+    "threat_intelligence_hub": {
+      "id": "threat_intelligence_hub",
+      "type": "building",
+      "faction": "system_defense",
+      "model": "models/threat_intelligence_hub.glb",
+      "modelInfo": {
+        "meshes": 26,
+        "nodes": 27,
+        "materialCount": 6,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/threat_intelligence_hub_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {
+        "construction": "runtime build mask/scaffold",
+        "damage": "runtime tint + sparks",
+        "death": "runtime collapse/fade + destruction effect"
+      }
+    },
+    "memory_bank": {
+      "id": "memory_bank",
+      "type": "terrain",
+      "faction": "terrain",
+      "model": "models/memory_bank.glb",
+      "modelInfo": {
+        "meshes": 55,
+        "nodes": 56,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/memory_bank_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {}
+    },
+    "server_rack": {
+      "id": "server_rack",
+      "type": "terrain",
+      "faction": "terrain",
+      "model": "models/server_rack.glb",
+      "modelInfo": {
+        "meshes": 55,
+        "nodes": 56,
+        "materialCount": 5,
+        "embedded": true
+      },
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.73
+      },
+      "pixelsPerWorldUnit": 36,
+      "directions": [
+        "fixed"
+      ],
+      "animations": {
+        "idle": {
+          "texture": "sprites/server_rack_idle.png",
+          "columns": 1,
+          "rows": 1,
+          "framesPerDirection": 1,
+          "fps": 1,
+          "loop": true
+        }
+      },
+      "runtimeFallbacks": {}
+    }
+  },
+  "vfx": {
+    "electrical_explosion": {
+      "texture": "vfx/electrical_explosion.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "columns": 8,
+      "rows": 1,
+      "fps": 16,
+      "loop": false,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "blend": "additive"
+    },
+    "packet_impact": {
+      "texture": "vfx/packet_impact.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "columns": 6,
+      "rows": 1,
+      "fps": 18,
+      "loop": false,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "blend": "additive"
+    },
+    "corruption_burst": {
+      "texture": "vfx/corruption_burst.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "columns": 8,
+      "rows": 1,
+      "fps": 14,
+      "loop": false,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "blend": "additive"
+    },
+    "shield_pulse": {
+      "texture": "vfx/shield_pulse.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "columns": 8,
+      "rows": 1,
+      "fps": 14,
+      "loop": false,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "blend": "additive"
+    },
+    "quarantine_field": {
+      "texture": "vfx/quarantine_field.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "columns": 8,
+      "rows": 1,
+      "fps": 12,
+      "loop": true,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "blend": "additive"
+    },
+    "repair_pulse": {
+      "texture": "vfx/repair_pulse.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "columns": 6,
+      "rows": 1,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "blend": "additive"
+    },
+    "scanner_sweep": {
+      "texture": "vfx/scanner_sweep.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "columns": 8,
+      "rows": 1,
+      "fps": 12,
+      "loop": true,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "blend": "additive"
+    },
+    "data_transfer": {
+      "texture": "vfx/data_transfer.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "columns": 6,
+      "rows": 1,
+      "fps": 12,
+      "loop": true,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "blend": "additive"
+    },
+    "plasma_bolt": {
+      "texture": "vfx/plasma_bolt.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "columns": 4,
+      "rows": 1,
+      "fps": 16,
+      "loop": true,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "blend": "additive"
+    },
+    "malware_bolt": {
+      "texture": "vfx/malware_bolt.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "columns": 4,
+      "rows": 1,
+      "fps": 16,
+      "loop": true,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "blend": "additive"
+    },
+    "construction_sparks": {
+      "texture": "vfx/construction_sparks.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "columns": 6,
+      "rows": 1,
+      "fps": 14,
+      "loop": false,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "blend": "additive"
+    },
+    "engine_thruster": {
+      "texture": "vfx/engine_thruster.png",
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "columns": 6,
+      "rows": 1,
+      "fps": 16,
+      "loop": true,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "blend": "additive"
+    }
+  },
+  "ui": {
+    "cpu": "ui/cpu.png",
+    "data": "ui/data.png",
+    "bandwidth": "ui/bandwidth.png",
+    "attack": "ui/attack.png",
+    "move": "ui/move.png",
+    "stop": "ui/stop.png",
+    "hold": "ui/hold.png",
+    "repair": "ui/repair.png",
+    "build": "ui/build.png",
+    "research": "ui/research.png",
+    "patrol": "ui/patrol.png",
+    "rally": "ui/rally.png",
+    "scan": "ui/scan.png",
+    "quarantine": "ui/quarantine.png",
+    "unit_port_scanner": "ui/unit_port_scanner.png",
+    "unit_umbrella_interceptor": "ui/unit_umbrella_interceptor.png",
+    "unit_quarantine_drone": "ui/unit_quarantine_drone.png",
+    "unit_patch_bot": "ui/unit_patch_bot.png",
+    "unit_sandbox_unit": "ui/unit_sandbox_unit.png",
+    "unit_ddos_sinkhole": "ui/unit_ddos_sinkhole.png",
+    "unit_data_miner": "ui/unit_data_miner.png",
+    "unit_spam_blocker": "ui/unit_spam_blocker.png",
+    "unit_firewall_trooper": "ui/unit_firewall_trooper.png",
+    "unit_rootkit_hunter": "ui/unit_rootkit_hunter.png",
+    "unit_malware_spore": "ui/unit_malware_spore.png",
+    "unit_encryptor": "ui/unit_encryptor.png",
+    "unit_cipher_siege": "ui/unit_cipher_siege.png",
+    "unit_ransom_drone": "ui/unit_ransom_drone.png",
+    "unit_phantom_manta": "ui/unit_phantom_manta.png",
+    "unit_trojan_probe": "ui/unit_trojan_probe.png",
+    "unit_zero_titan": "ui/unit_zero_titan.png",
+    "unit_zero_wraith": "ui/unit_zero_wraith.png",
+    "unit_packet_sniffer": "ui/unit_packet_sniffer.png",
+    "unit_worm_runner": "ui/unit_worm_runner.png",
+    "unit_infection_brood": "ui/unit_infection_brood.png",
+    "unit_rootkit_stalker": "ui/unit_rootkit_stalker.png",
+    "unit_zero_hydra": "ui/unit_zero_hydra.png"
+  }
+}

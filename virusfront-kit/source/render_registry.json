@@ -1,0 +1,836 @@
+[
+  {
+    "id": "port_scanner",
+    "type": "unit",
+    "faction": "system_defense",
+    "model": "models/port_scanner.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "attack": 3
+    },
+    "kind": "tank",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "umbrella_interceptor",
+    "type": "unit",
+    "faction": "system_defense",
+    "model": "models/umbrella_interceptor.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4,
+      "attack": 3
+    },
+    "kind": "air",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "quarantine_drone",
+    "type": "unit",
+    "faction": "system_defense",
+    "model": "models/quarantine_drone.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4
+    },
+    "kind": "drone",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "patch_bot",
+    "type": "unit",
+    "faction": "system_defense",
+    "model": "models/patch_bot.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4,
+      "attack": 3
+    },
+    "kind": "bot",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "sandbox_unit",
+    "type": "unit",
+    "faction": "system_defense",
+    "model": "models/sandbox_unit.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "attack": 3
+    },
+    "kind": "tank",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "ddos_sinkhole",
+    "type": "unit",
+    "faction": "system_defense",
+    "model": "models/ddos_sinkhole.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "attack": 3
+    },
+    "kind": "tank",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "data_miner",
+    "type": "unit",
+    "faction": "system_defense",
+    "model": "models/data_miner.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "attack": 3
+    },
+    "kind": "tank",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "command_kernel",
+    "type": "building",
+    "faction": "system_defense",
+    "model": "models/command_kernel.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "packet_factory",
+    "type": "building",
+    "faction": "system_defense",
+    "model": "models/packet_factory.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "firewall_array",
+    "type": "building",
+    "faction": "system_defense",
+    "model": "models/firewall_array.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "security_operations_center",
+    "type": "building",
+    "faction": "system_defense",
+    "model": "models/security_operations_center.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "network_relay",
+    "type": "building",
+    "faction": "system_defense",
+    "model": "models/network_relay.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "sandbox_facility",
+    "type": "building",
+    "faction": "system_defense",
+    "model": "models/sandbox_facility.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "encryption_node",
+    "type": "building",
+    "faction": "system_defense",
+    "model": "models/encryption_node.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "circuit_tile",
+    "type": "terrain",
+    "faction": "terrain",
+    "model": "models/circuit_tile.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "terrain",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "highway_tile",
+    "type": "terrain",
+    "faction": "terrain",
+    "model": "models/highway_tile.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "terrain",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "corruption_tile",
+    "type": "terrain",
+    "faction": "virulence",
+    "model": "models/corruption_tile.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "terrain",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "security_tile",
+    "type": "terrain",
+    "faction": "terrain",
+    "model": "models/security_tile.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "terrain",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "processor_node",
+    "type": "terrain",
+    "faction": "terrain",
+    "model": "models/processor_node.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "terrain",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "capacitor",
+    "type": "terrain",
+    "faction": "terrain",
+    "model": "models/capacitor.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "terrain",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "cooling_fan",
+    "type": "terrain",
+    "faction": "terrain",
+    "model": "models/cooling_fan.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "terrain",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "data_conduit",
+    "type": "terrain",
+    "faction": "terrain",
+    "model": "models/data_conduit.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "terrain",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "spam_blocker",
+    "type": "unit",
+    "faction": "system_defense",
+    "model": "models/spam_blocker.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4,
+      "attack": 3
+    },
+    "kind": "bot",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "firewall_trooper",
+    "type": "unit",
+    "faction": "system_defense",
+    "model": "models/firewall_trooper.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4,
+      "attack": 3
+    },
+    "kind": "bot",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "rootkit_hunter",
+    "type": "unit",
+    "faction": "system_defense",
+    "model": "models/rootkit_hunter.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4,
+      "attack": 3
+    },
+    "kind": "bot",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "malware_spore",
+    "type": "unit",
+    "faction": "virulence",
+    "model": "models/malware_spore.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4
+    },
+    "kind": "drone",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "encryptor",
+    "type": "unit",
+    "faction": "lockdown",
+    "model": "models/encryptor.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "attack": 3
+    },
+    "kind": "tank",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "cipher_siege",
+    "type": "unit",
+    "faction": "lockdown",
+    "model": "models/cipher_siege.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "attack": 3
+    },
+    "kind": "tank",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "ransom_drone",
+    "type": "unit",
+    "faction": "lockdown",
+    "model": "models/ransom_drone.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4
+    },
+    "kind": "drone",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "phantom_manta",
+    "type": "unit",
+    "faction": "phantom",
+    "model": "models/phantom_manta.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4,
+      "attack": 3
+    },
+    "kind": "air",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "trojan_probe",
+    "type": "unit",
+    "faction": "phantom",
+    "model": "models/trojan_probe.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4
+    },
+    "kind": "drone",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "zero_titan",
+    "type": "unit",
+    "faction": "zero_day",
+    "model": "models/zero_titan.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "attack": 3
+    },
+    "kind": "tank",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "zero_wraith",
+    "type": "unit",
+    "faction": "zero_day",
+    "model": "models/zero_wraith.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.77
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4,
+      "attack": 3
+    },
+    "kind": "air",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "cpu_cluster",
+    "type": "building",
+    "faction": "system_defense",
+    "model": "models/cpu_cluster.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "memory_extractor",
+    "type": "building",
+    "faction": "system_defense",
+    "model": "models/memory_extractor.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "infection_core",
+    "type": "building",
+    "faction": "virulence",
+    "model": "models/infection_core.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "ransom_vault",
+    "type": "building",
+    "faction": "lockdown",
+    "model": "models/ransom_vault.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "phantom_gateway",
+    "type": "building",
+    "faction": "phantom",
+    "model": "models/phantom_gateway.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "zero_nexus",
+    "type": "building",
+    "faction": "zero_day",
+    "model": "models/zero_nexus.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "packet_sniffer",
+    "type": "unit",
+    "faction": "system_defense",
+    "model": "models/packet_sniffer.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.66
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4,
+      "attack": 3
+    },
+    "kind": "spider",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "worm_runner",
+    "type": "unit",
+    "faction": "virulence",
+    "model": "models/worm_runner.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.66
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4,
+      "attack": 3
+    },
+    "kind": "spider",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "infection_brood",
+    "type": "unit",
+    "faction": "virulence",
+    "model": "models/infection_brood.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.66
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4,
+      "attack": 3
+    },
+    "kind": "spider",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "rootkit_stalker",
+    "type": "unit",
+    "faction": "phantom",
+    "model": "models/rootkit_stalker.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.66
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4,
+      "attack": 3
+    },
+    "kind": "spider",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "zero_hydra",
+    "type": "unit",
+    "faction": "zero_day",
+    "model": "models/zero_hydra.glb",
+    "cell": 128,
+    "anchor": [
+      0.5,
+      0.66
+    ],
+    "directions": 8,
+    "animations": {
+      "idle": 1,
+      "move": 4,
+      "attack": 3
+    },
+    "kind": "spider",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "threat_intelligence_hub",
+    "type": "building",
+    "faction": "system_defense",
+    "model": "models/threat_intelligence_hub.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "structure",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "memory_bank",
+    "type": "terrain",
+    "faction": "terrain",
+    "model": "models/memory_bank.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "terrain",
+    "pixelsPerWorldUnit": 36
+  },
+  {
+    "id": "server_rack",
+    "type": "terrain",
+    "faction": "terrain",
+    "model": "models/server_rack.glb",
+    "cell": 256,
+    "anchor": [
+      0.5,
+      0.73
+    ],
+    "directions": 1,
+    "animations": {
+      "idle": 1
+    },
+    "kind": "terrain",
+    "pixelsPerWorldUnit": 36
+  }
+]
