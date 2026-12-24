@@ -285,11 +285,48 @@ function vaultDistrict(): GameMap {
   });
 }
 
+/** Two bases face each other across a raised ring. A bridge guards one flank of each, open floor the other. */
+function originChamber(): GameMap {
+  const S = 96, b = new MapBuilder(S);
+  b.canal(28, 2, 4, 26);
+  b.bridge(28, 17, 4, 7);
+  b.plateau(36, 36, 24, 24, 1);
+  b.ramp(33, 44, 4, 8, 'x', 0, 1);
+  b.ramp(44, 33, 8, 4, 'z', 0, 1);
+  b.zone(4, 34, 24, 28, 'security_tile');
+  b.prop('server_rack', 2, 30, 9, 2); b.prop('server_rack', 20, 30, 8, 2);
+  b.prop('server_rack', 2, 64, 9, 2); b.prop('server_rack', 20, 64, 8, 2);
+  b.prop('server_rack', 28, 32, 2, 10); b.prop('server_rack', 28, 54, 2, 10);
+  b.prop('data_conduit', 36, 28, 6, 2); b.prop('cooling_fan', 38, 12, 4, 4); b.prop('capacitor', 20, 22, 3, 3);
+  b.prop('capacitor', 34, 66, 3, 3); b.prop('cooling_fan', 24, 82, 4, 4); b.prop('server_rack', 44, 66, 2, 10); b.prop('data_conduit', 36, 84, 8, 2);
+  b.road(12, 24, 7, 10); b.road(12, 62, 7, 14); b.road(30, 44, 4, 8); b.road(32, 18, 30, 5);
+  b.zone(43, 43, 5, 10, 'corruption_tile');
+  b.mineralLine(15, 47, -1, 1);
+  b.node('processor_node', 5, 9); b.node('processor_node', 5, 12); b.node('processor_node', 5, 15); b.node('processor_node', 8, 6); b.node('memory_bank', 12, 5); b.node('memory_bank', 5, 19);
+  b.node('processor_node', 5, 78); b.node('processor_node', 5, 81); b.node('processor_node', 5, 84); b.node('processor_node', 8, 88); b.node('memory_bank', 12, 89); b.node('memory_bank', 5, 74);
+  b.node('memory_bank', 39, 39); b.node('processor_node', 39, 55); b.node('processor_node', 42, 56);
+  return b.build({
+    id: 'origin_chamber', name: 'Origin Chamber',
+    description: 'Two bases face each other across a raised ring. Each has one flank behind a bridge and one on open floor.',
+    starts: [{ x: 15.5, z: 47.5 }, { x: S - 15.5, z: S - 47.5 }],
+    expansions: [
+      { x: 14.5, z: 14.5, name: 'North-west Bay' }, { x: S - 14.5, z: S - 14.5, name: 'South-east Bay' },
+      { x: 14.5, z: 80.5, name: 'South-west Bay' }, { x: S - 14.5, z: S - 80.5, name: 'North-east Bay' },
+    ],
+    lanes: [
+      { name: 'Origin Ring', points: [{ x: 31, z: 48 }, { x: 48, z: 48 }, { x: 65, z: 48 }] },
+      { name: 'North Bridge', points: [{ x: 16, z: 26 }, { x: 40, z: 20 }, { x: 66, z: 16 }, { x: 80, z: 28 }] },
+      { name: 'South Bridge', points: [{ x: 16, z: 68 }, { x: 30, z: 78 }, { x: 56, z: 76 }, { x: 80, z: 70 }] },
+    ],
+  });
+}
+
 const builders: Record<string, () => GameMap> = {
   motherboard_basin: motherboardBasin,
   cache_corridor: cacheCorridor,
   heap_exchange: heapExchange,
   vault_district: vaultDistrict,
+  origin_chamber: originChamber,
 };
 const cache = new Map<string, GameMap>();
 

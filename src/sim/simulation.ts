@@ -38,8 +38,8 @@ export class Simulation {
     if (c.mode === 'survival') SURVIVAL_FACTIONS.forEach((f, i) => players.push({ ...makePlayer(i + 1, f, 1), scripted: true, cpu: 0 }));
     else {
       players.push(makePlayer(1, mission ? mission.enemy : (c as { enemy: FactionId }).enemy, 1));
-      // Counts as out of the match, so it never stands between the player and victory.
-      if (mission && 'escrow' in mission) players.push({ ...makePlayer(2, mission.enemy, 1), scripted: true, defeated: true, cpu: 0 });
+      // They count as out of the match, so they never stand between the player and victory.
+      if (mission && 'extras' in mission) mission.extras.forEach((f, i) => players.push({ ...makePlayer(2 + i, f, 1), scripted: true, defeated: true, cpu: 0 }));
     }
     const state: GameState = {
       tick: 0, rng: c.seed | 0, nextId: 1, map: mapId, players, units: new Map(), buildings: new Map(), nodes: new Map(), projectiles: [], zones: [],

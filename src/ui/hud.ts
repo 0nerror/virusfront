@@ -10,8 +10,9 @@ import { buildProblem, researchProblem, trainProblem, upgradeProblem } from '../
 import type { SimEvent, Unit } from '../sim/state';
 import { clock, el, image, text, toggle } from './dom';
 import { Minimap } from './minimap';
-import { installations, memorySectors, MISSIONS, type MissionId, objectiveSites, sealProgress } from '../sim/missions';
+import { installations, knowledge, memorySectors, MISSIONS, type MissionId, objectiveSites, sealProgress } from '../sim/missions';
 import { RANSOM_SECONDS } from '../sim/commands';
+import { immuneTo } from '../sim/learning';
 import { SEIZED } from '../sim/world';
 import { ME, type Session } from './session';
 import { Tutorial } from './tutorial';
@@ -120,6 +121,7 @@ export class Hud {
         if (!ours) { this.s.lastAlert = { x: e.x, z: e.z }; this.minimap.ping(e.x, e.z); }
         break;
       }
+      case 'rewrite': this.addLog(`The Nexus is now immune to ${e.immune} damage`, 'bad', e); this.s.lastAlert = { x: e.x, z: e.z }; this.minimap.ping(e.x, e.z, '#ff74dc'); break;
       case 'wave': this.addLog(`Wave ${e.wave} has breached the board`, 'bad'); break;
       default: break;
     }
@@ -267,7 +269,7 @@ export class Hud {
     while (this.goals.children.length < list.length) this.goals.append(el('li'));
     while (this.goals.children.length > list.length) this.goals.lastElementChild!.remove();
     list.forEach((o, i) => { const li = this.goals.children[i] as HTMLElement; text(li, o.goal > 1 && !o.done ? `${o.text} (${Math.floor(o.progress)}/${o.goal})` : o.text); toggle(li, 'done', o.done); });
-    this.drawHeap(); this.drawRansom();
+    this.drawHeap(); this.drawRansom(); this.drawKnowledge();
   }
   /** Memory Wars: who holds each sector, and how far each side has got. */
   private drawHeap(): void {
@@ -307,6 +309,31 @@ export class Hud {
     const short = this.s.player.cpu < f.price;
     text(pay, `Pay ${f.price} CPU for ${RANSOM_SECONDS}s`); pay.setAttribute('aria-disabled', String(short));
     pay.title = short ? `Needs ${Math.ceil(f.price - this.s.player.cpu)} more CPU` : 'Pushes the deletion back. Lockdown receives the CPU, and the next payment costs 150 more.';
+  }
+  /** Zero Day: how well it knows each kind of damage, then the patch, then what is left of the Nexus. */
+  private drawKnowledge(): void {
+    const w = this.s.world, k = knowledge(w);
+    if (!k) return;
+    toggle(this.heap, 'on', true);
+    if (!this.heap.childElementCount) {
+      const users = (type: string): string => FACTIONS.system_defense.units.filter((u) => UNITS[u].weapon?.type === type).map((u) => UNITS[u].name).join(', ');
+      this.heap.append(
+        el('span', { class: 'knows' }),
+        el('div', { class: 'sectors types' }, ...k.types.map((t) => el('div', { title: `${t.type} damage: ${users(t.type)}` }, el('i'), el('span', { text: t.type }), el('b')))),
+        el('div', { class: 'meter' }, el('span'), el('b'), el('div', { class: 'bar' }, el('i'))));
+    }
+    const immune = immuneTo(w), nexus = w.state.buildings.get(w.state.mode.flags.boss), half = w.hasTech(ME, 'polymorphic_detection') ? 0.5 : 1;
+    text(this.heap.children[0] as HTMLElement, k.act === 'nexus' ? (immune ? 'The Nexus is immune to:' : 'The Nexus has no immunity yet') : 'Zero Day resists:');
+    k.types.forEach((t, i) => {
+      const n = this.heap.children[1].children[i] as HTMLElement, level = t.level * half, shut = immune === t.type;
+      n.className = shut ? 'shut' : t.known ? 'theirs' : '';
+      (n.children[0] as HTMLElement).style.width = shut ? '100%' : `${(t.level / w.state.mode.flags.learnCap) * 100}%`;
+      text(n.children[2] as HTMLElement, k.act === 'nexus' ? (shut ? 'immune' : 'works') : `${Math.round(level * 100)}%`);
+    });
+    const m = this.heap.children[2] as HTMLElement, v = k.act === 'nexus' ? (nexus ? nexus.hp / nexus.maxHp : 0) : k.patch / 100;
+    toggle(m, 'hidden', k.act === 'samples'); m.classList.toggle('theirs', k.act === 'nexus'); m.classList.toggle('ours', k.act === 'patch');
+    text(m.children[0] as HTMLElement, k.act === 'nexus' ? 'Nexus integrity' : k.stalled ? 'Patch stopped: kernel locked' : 'Compiling patch'); text(m.children[1] as HTMLElement, `${Math.ceil(v * 100)}%`);
+    (m.querySelector('i') as HTMLElement).style.width = `${v * 100}%`;
   }
   private drawGroups(): void {
     const s = this.s;
@@ -373,7 +400,7 @@ export class Hud {
           if (c.cargo > 0) st.push(`Carrying ${Math.floor(c.cargo)} ${c.cargoType.toUpperCase()}`);
           const a = Object.entries(c.adapt).filter(([, v]) => (v ?? 0) > 0.05); if (a.length) st.push(`Resists ${a.map(([k, v]) => `${k} ${Math.round(v! * 100)}%`).join(', ')}`);
         } else if (c.tag === SEIZED) { const k = sealProgress(w, c); st.push(k > 0 ? `Breaking the seal: ${Math.floor(k * 100)}%` : 'Sealed. Clear the guards and guns, then keep units beside it.');
-        } else { if (mine && sealProgress(w, c) > 0) st.push(`Being taken over: ${Math.floor(sealProgress(w, c) * 100)}%`); if (c.lockedUntil > t) st.push(`Locked ${Math.ceil((c.lockedUntil - t) / TICK_RATE)}s`); if (c.built && w.encryptionCover(c)) st.push('Encrypted'); if (!c.built && !c.builders && mine) st.push('Needs a Data Miner'); if (c.level > 1) st.push('Upgraded'); if (w.state.mode.flags.masked === c.id) st.push(w.state.mode.mission === 'memory_wars' ? 'Masked: cannot be harmed until the heap is restored' : 'Sealed: cannot be harmed until three installations are recovered'); }
+        } else { if (mine && sealProgress(w, c) > 0) st.push(`Being taken over: ${Math.floor(sealProgress(w, c) * 100)}%`); if (c.lockedUntil > t) st.push(`Locked ${Math.ceil((c.lockedUntil - t) / TICK_RATE)}s`); if (c.built && w.encryptionCover(c)) st.push('Encrypted'); if (!c.built && !c.builders && mine) st.push('Needs a Data Miner'); if (c.level > 1) st.push('Upgraded'); if (w.state.mode.flags.boss === c.id && immuneTo(w)) st.push(`Immune to ${immuneTo(w)} damage`); if (w.state.mode.flags.masked === c.id) st.push(w.state.mode.mission === 'memory_wars' ? 'Masked: cannot be harmed until the heap is restored' : w.state.mode.mission === 'zero_day' ? 'Cannot be harmed until the patch is applied' : 'Sealed: cannot be harmed until three installations are recovered'); }
       } else st.push('Mining');
       if (!mine && look.owner >= 0 && look.owner !== ME) st.unshift(FACTIONS[w.state.players[look.owner].faction].name);
       text(state, st.filter(Boolean).join(' · '));

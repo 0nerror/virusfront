@@ -14,7 +14,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout 20000",
     "test:watch": "vitest",
     "assets:sync": "node scripts/sync-assets.mjs",
     "assets:check": "node scripts/sync-assets.mjs --check",

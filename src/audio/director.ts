@@ -94,6 +94,7 @@ export class AudioDirector {
       case 'wave': this.sfx.play('wave'); this.heat = Math.min(1.25, this.heat + 0.35); break;
       case 'sector': this.sfx.play(e.owner === l.player ? 'complete' : e.was === l.player ? 'alert' : 'notice'); this.heat = Math.min(1.25, this.heat + 0.15); break;
       case 'takeover': this.sfx.play(e.owner === l.player ? 'complete' : 'alert'); this.heat = Math.min(1.25, this.heat + 0.15); break;
+      case 'rewrite': this.sfx.play('wave'); this.heat = Math.min(1.25, this.heat + 0.5); break;
       case 'outcome': this.music.stop(); if (e.outcome !== 'playing') this.sfx.play(e.outcome); break;
       case 'locked': case 'depleted': break;
     }

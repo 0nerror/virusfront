@@ -2,7 +2,7 @@
  * Plays the game in Chromium with real mouse and keyboard input and checks what happened.
  *   node tools/play-check.mjs [screenshot folder]
  * Uses its own dev server, or BASE=http://host/path/ to test a build that is already being served.
- * ONLY=controls,lessons-move,lessons-build,lessons-fight,lessons-resume,memory,takeover,endings,window,battle picks scenarios. Set CHROMIUM to a browser binary if the default is not present, SHOTS=1 for full-quality screenshots.
+ * ONLY=controls,lessons-move,lessons-build,lessons-fight,lessons-resume,memory,takeover,zeroday,endings,window,battle picks scenarios. Set CHROMIUM to a browser binary if the default is not present, SHOTS=1 for full-quality screenshots.
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -376,13 +376,43 @@ const takeover = async (g) => {
   await g.look(vault.x, vault.z); await g.frames(6); await g.shot('takeover-vault');
   await g.game((s) => { s.world.state.players[1].cpu = 0; for (const b of s.world.cores(1)) b.hp = 0; });
   await g.skip(2); await page.locator('.dialog.victory').waitFor({ timeout: 15000 });
+  expect(/dated tomorrow/.test(await page.locator('.epilogue').textContent()), 'the victory screen carries the story on');
+  await page.getByRole('button', { name: 'Next mission' }).click(); await g.frames();
+  expect(/imagine attacks/.test(await page.locator('.briefing').textContent()), 'the next mission is Zero Day');
+};
+
+const zeroday = async (g) => {
+  const { page, expect } = g, types = page.locator('.types > div');
+  await g.open(); await g.click('Campaign'); await page.getByRole('radio', { name: /Zero Day/ }).click(); await g.shot('zeroday-briefing');
+  await page.getByRole('radio', { name: /Easy/ }).click(); await g.click('Start mission'); await g.frames(10);
+  expect(await g.game((s) => s.world.map.id === 'origin_chamber' && s.world.state.mode.mission === 'zero_day'), 'Zero Day starts');
+  expect(await types.count() === 4 && /Firewall Trooper/.test(await types.nth(1).getAttribute('title')) && !(await page.locator('.goals .meter').isVisible()), 'four kinds of damage, each naming its units'); await g.shot('zeroday-start');
+  // The squad fights with real orders, and what it uses becomes known.
+  await g.game((s) => { const w = s.world; w.state.ai.length = 0; w.state.mode.flags.echoAt = 1e9; s.select([...w.state.units.values()].filter((u) => u.owner === 0 && u.def !== 'data_miner').map((u) => u.id)); for (let i = 0; i < 4; i++) { const u = w.spawnUnit('zero_hydra', 1, 41 + i, 48); u.tag = 'x'; u.orders = [{ type: 'hold' }]; } s.lookAt(40, 48); });
+  await g.frames(3); await page.keyboard.press('a'); let p = await g.at(41, 48); await page.mouse.click(p.x, p.y); await g.skip(16); await g.frames(12); await g.shot('zeroday-fight');
+  expect(await g.game((s) => s.world.state.mode.flags.samples > 0) && /\([1-9]\d*\/50\)/.test(await page.locator('.goals li').first().textContent()), 'kills give samples');
+  expect(await g.game((s) => ['packet', 'arc', 'pierce'].some((k) => s.world.state.mode.flags[`learn_${k}`] > 0.005)) && (await types.allTextContents()).some((t) => /[1-9]\d*%/.test(t)), 'it has learned something from the fight');
+  await g.game((s) => { s.world.state.mode.flags.learn_arc = 0.3; }); await g.frames(12); expect(await page.locator('.types .theirs').count() >= 1, 'well-known damage is highlighted');
+  // The patch, and a kernel that is locked while it compiles.
+  await g.game((s) => { s.world.state.mode.flags.samples = 50; }); await g.skip(4); await g.game((s) => { s.world.state.mode.flags.echoAt = 1e9; }); await g.frames(12);
+  expect(/Compiling patch/.test(await page.locator('.goals .meter').textContent()), 'the patch compiles');
+  await g.game((s) => { const c = s.world.cores(0)[0]; c.lockedUntil = s.world.tick + 60; }); await g.skip(1); await g.frames(12); expect(/kernel locked/.test(await page.locator('.goals .meter').textContent()), 'a locked kernel stops it'); await g.shot('zeroday-patch');
+  const nexus = await g.game((s) => { const c = s.world.cores(1)[0], u = s.world.spawnUnit('packet_sniffer', 0, c.x - 9, c.z); u.hp = u.maxHp = 1e6; u.tag = 'x'; return { x: c.x, z: c.z }; });
+  await g.skip(1); await g.look(nexus.x, nexus.z); p = await g.at(nexus.x, nexus.z, 1); await page.mouse.click(p.x, p.y); await g.frames(10);
+  expect(/until the patch is applied/.test(await page.locator('.info').textContent()), 'the Nexus explains why it cannot be harmed');
+  await g.game((s) => { s.world.state.mode.flags.patch = 100; }); await g.skip(1); await g.frames(10);
+  expect(/no immunity yet/.test(await page.locator('.knows').textContent()) && await g.game((s) => s.guide.length === 1), 'the patch opens the Nexus and marks it');
+  await g.game((s) => { const w = s.world, c = w.cores(1)[0]; for (const b of w.ownedBuildings(1)) if (b !== c) b.lockedUntil = 1e9; c.hp = c.maxHp * 0.67; for (let i = 0; i < 6; i++) { const u = w.spawnUnit('rootkit_hunter', 0, c.x - 8, c.z - 3 + i); u.hp = u.maxHp = 1e6; u.tag = 'x'; u.orders = [{ type: 'attack', target: c.id }]; } }); await g.skip(6); await g.frames(12); await g.shot('zeroday-rewrite');
+  expect(await page.locator('.types .shut').count() === 1 && /immune to pierce/.test(await page.locator('.log').textContent()), 'the Nexus rewrites itself and says so');
+  await g.game((s) => { s.world.state.players[1].cpu = 0; for (const b of s.world.cores(1)) b.hp = 0; }); await g.skip(2); await page.locator('.dialog.victory').waitFor({ timeout: 15000 }); await g.shot('zeroday-victory');
+  expect(/campaign is complete/.test(await page.locator('.dialog.victory').textContent()) && /question mark/.test(await page.locator('.epilogue').textContent()), 'the campaign ends');
   expect(!(await page.getByRole('button', { name: 'Next mission' }).count()), 'no next mission after the last one');
 };
 
 const heavy = { quality: 'medium', size: { width: 1440, height: 860 } };
 // Two batches: software rendering makes every open page compete for the processor.
 await Promise.all([scenario('controls', controls), scenario('lessons-move', lessonsMove), scenario('lessons-build', lessonsBuild), scenario('lessons-fight', lessonsFight)]);
-await Promise.all([scenario('lessons-resume', lessonsResume), scenario('memory', memory), scenario('takeover', takeover), scenario('endings', endings), scenario('window', window_)]);
+await Promise.all([scenario('lessons-resume', lessonsResume), scenario('memory', memory), scenario('takeover', takeover), scenario('zeroday', zeroday), scenario('endings', endings), scenario('window', window_)]);
 await scenario('battle', battle, process.env.SHOTS ? heavy : {});
 await browser.close(); await server?.close();
 console.log(`${passed} passed, ${failed} failed`);

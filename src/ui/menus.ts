@@ -20,7 +20,7 @@ export interface MenuHost {
   click(): void;
   inGame(): boolean;
 }
-const MAPS = ['motherboard_basin', 'cache_corridor', 'heap_exchange', 'vault_district'];
+const MAPS = ['motherboard_basin', 'cache_corridor', 'heap_exchange', 'vault_district', 'origin_chamber'];
 const ENEMIES: FactionId[] = ['virulence', 'lockdown', 'phantom', 'zero_day'];
 const newSeed = (): number => Math.floor(Math.random() * 2 ** 31);
 
@@ -150,8 +150,9 @@ export class Menus {
     const won = state.mode.outcome === 'victory', p = state.players[0].stats, m = state.mode;
     const next = won && m.id === 'campaign' ? MISSION_IDS[MISSION_IDS.indexOf(m.mission as MissionId) + 1] : undefined;
     const row = (k: string, v: number | string): Node[] => [el('dt', { text: k }), el('dd', { text: String(v) })];
-    const sub = m.id === 'survival' ? `The kernel held for ${m.wave} waves.` : won ? 'The board is clean.' : m.flags.overwrite >= 100 ? 'Phantom has overwritten the heap.' : m.flags.failed ? 'Too few key fragments were left to open the vault.' : m.flags.field ? 'The field squad was lost before it reached the base.' : 'The last kernel has gone dark.';
+    const sub = m.id === 'survival' ? `The kernel held for ${m.wave} waves.` : won ? (m.id === 'campaign' && !next ? 'The campaign is complete.' : 'The board is clean.') : m.flags.overwrite >= 100 ? 'Phantom has overwritten the heap.' : m.flags.failed ? 'Too few key fragments were left to open the vault.' : m.flags.field ? 'The field squad was lost before it reached the base.' : 'The last kernel has gone dark.';
     this.show(won ? 'pause victory' : 'pause defeat', null, this.title(m.id === 'survival' ? 'Kernel lost' : won ? 'Victory' : 'Defeat', sub),
+      ...(won && m.id === 'campaign' ? [el('p', { class: 'epilogue', text: MISSIONS[m.mission as MissionId].ending })] : []),
       el('dl', { class: 'score' }, ...row('Time', clock(m.endedAt / TICK_RATE)), ...row('CPU mined', Math.floor(p.cpuMined)), ...row('DATA mined', Math.floor(p.dataMined)), ...row('Units trained', p.unitsBuilt), ...row('Units lost', p.unitsLost), ...row('Enemies destroyed', p.kills), ...row('Structures built', p.buildingsBuilt), ...row('Structures lost', p.buildingsLost), ...row('Structures razed', p.buildingsRazed)),
       el('footer', {}, this.button('Main menu', () => this.host.quit()), this.button('Play again', () => this.host.restart(), next ? '' : 'primary'), ...(next ? [this.button('Next mission', () => { this.host.quit(); this.campaign(next); }, 'primary')] : [])));
   }

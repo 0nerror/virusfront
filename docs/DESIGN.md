@@ -83,6 +83,17 @@ asleep. When training ends, the enemy's banked resources are cut back to a norma
 - The third fragment locks every Lockdown structure for 85 to 120 seconds and makes the vault vulnerable.
 - Raids are drawn from the enemy's own army. Garrison sizes, clock and raids scale with difficulty (`SITES`, `TERMS`).
 
+**Zero Day** (`origin_chamber` map). The rules for learning are in `src/sim/learning.ts`; they run only while the mission sets its flags.
+- Each hit by the player teaches Zero Day that damage type. Everything on its side, echoes and structures included, then
+  resists it, up to 25, 35 or 45% by difficulty. It forgets about 8 points a minute. Polymorphic Detection halves the effect.
+- A kill gives two samples if its damage type is less than 12% known, otherwise one.
+- Echoes are scripted raids by three extra players (Virulence, Lockdown, Phantom), sized by `DOUBT`. They are the campaign's
+  only recurring free units. Zero Day's own commander pays for its army as usual.
+- Enough samples start the patch. It compiles only while an unlocked kernel stands, and raids come faster until it is done.
+- The patch removes all echoes, clears and ends learning, cuts Zero Day's units to 30% health and makes the Nexus vulnerable.
+- At two thirds and one third of its health the Nexus becomes immune to the type that hurt it most since the last rewrite,
+  slows nearby units and gains a few defenders. One hit can never skip a phase.
+
 ## Music
 
 `src/audio/music.ts` plays a written score: four eight-bar sections over one theme, on synthesized strings, bass,

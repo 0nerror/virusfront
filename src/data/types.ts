@@ -1,6 +1,8 @@
 /** Typed definitions shared by the simulation, AI, HUD and renderer. No runtime state lives here. */
 
 export type DamageType = 'packet' | 'arc' | 'pierce' | 'siege' | 'corrupt';
+/** Types that System Defense weapons deal. */
+export const DAMAGE_TYPES_PLAYER = ['packet', 'arc', 'pierce', 'siege'] as const satisfies readonly DamageType[];
 export type ArmorClass = 'light' | 'medium' | 'heavy' | 'air' | 'structure';
 export type FactionId = 'system_defense' | 'virulence' | 'lockdown' | 'phantom' | 'zero_day';
 

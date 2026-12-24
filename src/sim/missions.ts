@@ -1,33 +1,46 @@
 import { BALANCE, secs } from '../data/balance';
 import { BUILDINGS } from '../data/buildings';
+import { FACTIONS } from '../data/factions';
 import type { BuildingId, FactionId, UnitId } from '../data/types';
 import { UNITS } from '../data/units';
 import { execute } from './commands';
 import type { Building, Difficulty, Objective, Outcome, Unit } from './state';
+import { FAMILIAR, forget, LEARNABLE, learned, wipe } from './learning';
+import { random } from './rng';
 import { SEIZED, type World } from './world';
 
 export const HUMAN = 0;
 const FOE = 1, /** Holds seized structures and their guards for the enemy, outside its commander's control. */ ESCROW = 2;
 
-interface MissionInfo { name: string; arc: number; map: string; enemy: FactionId; briefing: string; points: string[]; startCpu: number; startData: number; /** Seconds before the enemy commander may launch its main army. */ dormant: number; training: boolean; /** Adds the escrow player. */ escrow?: boolean }
+interface MissionInfo { name: string; arc: number; map: string; enemy: FactionId; briefing: string; points: string[]; startCpu: number; startData: number; /** Seconds before the enemy commander may launch its main army. */ dormant: number; training: boolean; /** Shown with the victory. */ ending: string; /** Scripted players from seat 2 on. They never build or earn. */ extras?: FactionId[] }
 export const MISSIONS = {
   initial_infection: {
     name: 'Initial Infection', arc: 1, map: 'motherboard_basin', enemy: 'virulence',
     briefing: 'A workstation wakes in the middle of the night with one process too many. System Defense has a single Command Kernel, four Data Miners and very little time. Build an economy, hold the first probes, then follow the infection back to its core.',
     points: ['Guided training teaches every control, one step at a time.', 'Primary goal: destroy the Infection Core.', 'You lose if your last Command Kernel falls and you cannot rebuild it.'],
     startCpu: BALANCE.startCpu, startData: BALANCE.startData, dormant: 420, training: true,
+    ending: 'Core silent. One line was left in the log: "sample received". Someone was listening.',
   },
   memory_wars: {
     name: 'Memory Wars', arc: 2, map: 'heap_exchange', enemy: 'phantom',
     briefing: 'The sample found its buyer. Phantom does not break things, it edits them: addresses lead nowhere, and yesterday\'s log reads differently every time it is opened. Three memory sectors still hold clean copies. Take them, keep them, and restore the heap before Phantom finishes overwriting it.',
     points: ['Capture a sector by keeping fighters inside its ring with no enemy there.', 'Hold two or three sectors to restore the heap. The enemy Gateway cannot be harmed until you do.', 'If Phantom overwrites the heap first, you lose. It fights cloaked: Packet Sniffers and Threat Intelligence Hubs expose it.'],
     startCpu: 350, startData: 60, dormant: 400, training: false,
+    ending: 'Gateway closed. The credentials in its cache belong to System Defense itself. Somebody opened the door from the inside.',
   },
   hostile_takeover: {
     name: 'Hostile Takeover', arc: 3, map: 'vault_district', enemy: 'lockdown',
     briefing: 'While we were reading old logs, Lockdown filed the paperwork. Every structure in the district now carries its seal, and the signature on the transfer is valid. You arrive with a field squad and no base. Take the site back, then recover the installations before they are deleted one by one.',
     points: ['Break a seal by keeping units beside the structure with no enemy or live gun near. Patch Bots work twice as fast.', 'Each installation releases frozen CPU and DATA. Three of the five open the Ransom Vault and lock Lockdown out of its own base. Paying the ransom buys time, and funds Lockdown.', 'Encryptors lock your structures. A locked structure with nobody guarding it is taken over.'],
-    startCpu: 350, startData: 60, dormant: 0, training: false, escrow: true,
+    startCpu: 350, startData: 60, dormant: 0, training: false, extras: ['lockdown'],
+    ending: 'Vault open. The takeover was signed with a real key, and the key is dated tomorrow. Nothing in our records has ever seen it.',
+  },
+  zero_day: {
+    name: 'Zero Day', arc: 4, map: 'origin_chamber', enemy: 'zero_day',
+    briefing: 'We traced the key. It was never stolen, because it was ours: System Defense built an engine to imagine attacks before they happened, and gave it our credentials so it could practise. It ran out of other people\'s ideas some time ago. It has watched every battle you have won, and it is taking notes.',
+    points: ['Zero Day grows resistant to the damage you use most. Mix unit types, and let it forget.', 'Its casualties leave samples: two for damage it does not know, one for damage it does. Enough samples make a patch.', 'The patch compiles in your Command Kernel. Once it lands, the Zero Nexus can be harmed, but it will rewrite itself as you do it.'],
+    startCpu: 500, startData: 100, dormant: 300, training: false, extras: ['virulence', 'lockdown', 'phantom'],
+    ending: 'Prediction engine offline. The last line in its log is not an attack. It is tomorrow\'s date, and after it, for the first time, a question mark.',
   },
 } satisfies Record<string, MissionInfo>;
 export type MissionId = keyof typeof MISSIONS;
@@ -37,13 +50,14 @@ const obj = (id: string, text: string, goal = 1, hidden = true): Objective => ({
 function say(w: World, text: string, tone: 'story' | 'info' | 'warning' = 'story'): void { w.emit({ type: 'message', text, tone }); }
 
 export function startMission(w: World, training: boolean): void {
-  if (w.state.mode.mission === 'memory_wars') startMemoryWars(w); else if (w.state.mode.mission === 'hostile_takeover') startHostileTakeover(w); else startInitialInfection(w, training);
+  if (w.state.mode.mission === 'memory_wars') startMemoryWars(w); else if (w.state.mode.mission === 'hostile_takeover') startHostileTakeover(w); else if (w.state.mode.mission === 'zero_day') startZeroDay(w); else startInitialInfection(w, training);
 }
 /** Runs four times a second. Returns an outcome when the mission itself decides the match. */
 export function updateMission(w: World): Outcome {
   if (w.tick % 5 !== 0) return 'playing';
   if (w.state.mode.mission === 'memory_wars') return memoryWars(w);
   if (w.state.mode.mission === 'hostile_takeover') return hostileTakeover(w);
+  if (w.state.mode.mission === 'zero_day') return zeroDay(w);
   initialInfection(w);
   return 'playing';
 }
@@ -70,7 +84,7 @@ export function objectiveSites(w: World): { x: number; z: number; r: number }[] 
   if (m.id !== 'campaign' || m.flags.training) return [];
   if (id === 'scout' || id === 'nest') return [{ x: NEST.x + 2, z: NEST.z + 1, r: 5 }];
   if (id === 'site' || id === 'keys') return installations(w).filter((s) => s.key === (id === 'keys') && s.state === 'held').map((s) => ({ x: s.x, z: s.z, r: s.size / 2 + 1 }));
-  if (id === 'core' || id === 'gateway' || id === 'vault') { const c = w.cores(FOE, false)[0]; return c ? [{ x: c.x, z: c.z, r: 4 }] : []; }
+  if (id === 'core' || id === 'gateway' || id === 'vault' || id === 'nexus') { const c = w.cores(FOE, false)[0]; return c ? [{ x: c.x, z: c.z, r: 4 }] : []; }
   return [];
 }
 
@@ -129,7 +143,7 @@ function initialInfection(w: World): void {
       const ai = w.state.ai[0];
       if (ai) ai.dormantUntil = Math.min(ai.dormantUntil, w.tick + secs(45));
     }
-    if (done === 'core') say(w, 'Core silent. One line was left in the log: "sample received". Someone was listening.');
+    if (done === 'core') say(w, MISSIONS.initial_infection.ending);
   });
   if (m.flags.training) training(w);
   // First probe arrives early enough to teach defense, small enough to survive.
@@ -263,7 +277,7 @@ function memoryWars(w: World): Outcome {
       if (c) w.state.zones.push({ id: w.newId(), type: 'scan', owner: HUMAN, x: c.x, z: c.z, r: 8, until: w.tick + secs(15), pool: 0 });
       if (ai) ai.dormantUntil = Math.min(ai.dormantUntil, w.tick + secs(20));
     }
-    if (done === 'gateway') say(w, 'Gateway closed. The credentials in its cache belong to System Defense itself. Somebody opened the door from the inside.');
+    if (done === 'gateway') say(w, MISSIONS.memory_wars.ending);
   });
 
   // Two cloaked saboteurs teach the lesson early, while the kernel's own guns can still handle them.
@@ -448,7 +462,7 @@ function hostileTakeover(w: World): Outcome {
       if (vault) w.state.zones.push({ id: w.newId(), type: 'scan', owner: HUMAN, x: vault.x, z: vault.z, r: 8, until: w.tick + secs(15), pool: 0 });
       if (ai) ai.dormantUntil = Math.min(ai.dormantUntil, w.tick + secs(terms.lockout));
     }
-    if (done === 'vault') say(w, 'Vault open. The takeover was signed with a real key, and the key is dated tomorrow. Nothing in our records has ever seen it.');
+    if (done === 'vault') say(w, MISSIONS.hostile_takeover.ending);
   });
 
   // ---- raids to take structures back
@@ -462,6 +476,12 @@ function hostileTakeover(w: World): Outcome {
   return 'playing';
 }
 
+/** Data Miners beside a core, already at work on the nodes nearest to it. */
+function miners(w: World, b: Building, n: number): void {
+  const nodes = [...w.state.nodes.values()].filter((k) => k.def === 'processor_node').sort((x, y) => w.edgeDistance(x.x, x.z, b) - w.edgeDistance(y.x, y.z, b) || x.id - y.id);
+  for (let k = 0; k < n; k++) { const u = w.spawnUnit('data_miner', b.owner, b.x - 2.5 + k, b.z + 4); u.orders = [{ type: 'gather', node: nodes[k].id }]; }
+}
+
 /** A seal has been broken: count it, and react the first time. */
 function recovered(w: World, b: Building): void {
   const f = w.state.mode.flags, p = w.state.players[HUMAN], i = SITES.findIndex((_, k) => f[`site${k}`] === b.id);
@@ -472,8 +492,7 @@ function recovered(w: World, b: Building): void {
     f.field = 0; f.base = w.tick; f.deadline = w.tick + secs(terms.first); f.warned = 0;
     foe.cpu = Math.min(foe.cpu, BALANCE.startCpu + 150); foe.data = Math.min(foe.data, 100);
     if (ai) { ai.dormantUntil = w.tick + secs(terms.army); ai.maxWorkers = terms.miners; }
-    const nodes = [...w.state.nodes.values()].filter((n) => n.def === 'processor_node').sort((x, y) => w.edgeDistance(x.x, x.z, b) - w.edgeDistance(y.x, y.z, b) || x.id - y.id);
-    for (let k = 0; k < 6; k++) { const u = w.spawnUnit('data_miner', HUMAN, b.x - 2.5 + k, b.z + 4); u.orders = [{ type: 'gather', node: nodes[k].id }]; }
+    miners(w, b, 6);
     say(w, 'Kernel recovered. Six Data Miners were hiding in the cable trays, and they are back at work.');
     say(w, 'Lockdown has sent a notice: pay, or it deletes our installations one by one. The clock is running.', 'warning');
   } else if (SITES[i].key) {
@@ -483,4 +502,125 @@ function recovered(w: World, b: Building): void {
     const n = SITES.reduce((k, s, j) => k + (s.key && f[`got${j}`] ? 1 : 0), 0);
     if (n < FRAGMENTS) say(w, n === 1 ? `${SITES[i].name} recovered, with the first key fragment inside. It works for us now. Leave someone to guard it.` : 'Second fragment. The transfer papers are stored here too: every form was filled in correctly, by someone who knew our procedures.');
   }
+}
+
+// ---------------------------------------------------------------------- Zero Day
+/** What it remembers of each earlier enemy, by player seat. */
+const ECHOES = [
+  { owner: 2, line: 'Those are Virulence worms. We wiped every copy. It kept one, as a drawing.' },
+  { owner: 3, line: 'Lockdown now, down to the serial numbers. It is replaying our own campaign against us.' },
+  { owner: 4, line: 'Phantom signatures at the outer wall. Same feints, same timing. Keep a Packet Sniffer near the guns.' },
+];
+const GATES = [{ x: 48, z: 6 }, { x: 48, z: 89 }];
+const DOUBT: Record<Difficulty, { cap: number; samples: number; compile: number; first: number; every: number; size: number; grows: number; siege: number; nexus: number; guards: number; /** What it already has when you arrive. */ guns: number; miners: number }> = {
+  easy: { cap: 0.25, samples: 50, compile: 90, first: 160, every: 110, size: 3, grows: 0.75, siege: 40, nexus: 3200, guards: 1, guns: 1, miners: 0 },
+  normal: { cap: 0.35, samples: 70, compile: 100, first: 130, every: 100, size: 4, grows: 0.75, siege: 36, nexus: 4500, guards: 2, guns: 2, miners: 0 },
+  hard: { cap: 0.45, samples: 90, compile: 120, first: 120, every: 95, size: 4, grows: 0.9, siege: 34, nexus: 6000, guards: 3, guns: 3, miners: 0 },
+};
+const doubt = (w: World): (typeof DOUBT)[Difficulty] => DOUBT[w.state.ai[0]?.difficulty ?? 'easy'];
+
+export interface Knowledge { /** 0 to 1 for each damage type. */ types: { type: (typeof LEARNABLE)[number]; level: number; known: boolean }[]; act: 'samples' | 'patch' | 'nexus'; patch: number; stalled: boolean }
+/** What the player may know about Zero Day's memory, or null outside this mission. */
+export function knowledge(w: World): Knowledge | null {
+  const m = w.state.mode, f = m.flags;
+  if (m.mission !== 'zero_day') return null;
+  return { types: LEARNABLE.map((type) => ({ type, level: learned(w, type), known: learned(w, type) >= FAMILIAR })), act: f.patched ? 'nexus' : f.compiling ? 'patch' : 'samples', patch: f.patch, stalled: f.stalled === 1 };
+}
+
+function startZeroDay(w: World): void {
+  const m = w.state.mode, home = w.map.starts[0], X = Math.floor(home.x), Z = Math.floor(home.z), plan = doubt(w), nexus = w.cores(FOE, false)[0];
+  m.objectives = [
+    obj('samples', 'Collect samples from Zero Day and its echoes', plan.samples, false),
+    obj('patch', 'Keep a Command Kernel running while the patch compiles', 100),
+    obj('nexus', 'Destroy the Zero Nexus'),
+  ];
+  nexus.maxHp = nexus.hp = plan.nexus;
+  Object.assign(m.flags, { learning: 1, learnCap: plan.cap, samples: 0, compiling: 0, patch: 0, patched: 0, stalled: 0, masked: nexus.id, boss: 0, phase: 0, immune: 0, seen: 0, echo: 0, echoAt: secs(plan.first), warned: 0, told: 0, beat: 0 });
+  w.addBuilding('packet_factory', HUMAN, X + 6, Z - 9, true);
+  w.addBuilding('security_operations_center', HUMAN, X - 3, Z - 11, true);
+  w.addBuilding('network_relay', HUMAN, X + 5, Z + 5, true);
+  w.addBuilding('network_relay', HUMAN, X - 8, Z - 8, true);
+  w.addBuilding('firewall_array', HUMAN, X + 10, Z - 3, true);
+  w.addBuilding('firewall_array', HUMAN, X + 10, Z + 3, true);
+  // Zero Day has lived here for a while.
+  const S = w.map.size, theirs = (def: BuildingId, cx: number, cz: number): void => { const n = BUILDINGS[def].size; w.addBuilding(def, FOE, S - cx - n, S - cz - n, true); };
+  theirs('packet_factory', X + 6, Z - 9); theirs('network_relay', X + 5, Z + 5); theirs('memory_extractor', X - 8, Z - 6);
+  for (const [cx, cz] of [[X + 10, Z - 3], [X + 10, Z + 3], [X + 8, Z - 12], [X + 8, Z + 9]].slice(0, plan.guns)) theirs('firewall_array', cx, cz);
+  miners(w, nexus, plan.miners);
+  const squad: UnitId[] = ['firewall_trooper', 'firewall_trooper', 'spam_blocker', 'spam_blocker', 'spam_blocker', 'rootkit_hunter', 'packet_sniffer', 'patch_bot'];
+  squad.forEach((id, i) => w.spawnUnit(id, HUMAN, X + 14 + (i % 2) * 1.5, Z - 3 + Math.floor(i / 2) * 1.6));
+  miners(w, w.cores(HUMAN)[0], 2);
+  say(w, 'Origin Chamber. This is where we built it. It was meant to dream up attacks so that we could sleep.');
+  say(w, 'It resists whatever hurts it most, and forgets what it stops seeing. Never rely on one kind of unit.', 'info');
+}
+
+function zeroDay(w: World): Outcome {
+  const m = w.state.mode, f = m.flags, plan = doubt(w), ai = w.state.ai[0], dt = 0.25;
+  if (f.learning) forget(w);
+
+  // ---- the patch: it needs a kernel that works
+  if (f.compiling && !f.patched) {
+    const running = w.cores(HUMAN).some((b) => b.lockedUntil <= w.tick);
+    if (!running && !f.stalled) say(w, 'The kernel is locked and the patch has stopped. A Patch Bot can clear it.', 'warning');
+    f.stalled = running ? 0 : 1;
+    if (running) f.patch = Math.min(100, f.patch + (100 / plan.compile) * dt);
+    if (!f.beat && f.patch >= 50) { f.beat = 1; say(w, 'Half compiled. It is asking us to stop. It is asking in your voice.'); }
+  }
+  const nexus = w.state.buildings.get(f.masked);
+  if (nexus && !f.told && fighters(w, HUMAN).some((u) => (u.x - nexus.x) ** 2 + (u.z - nexus.z) ** 2 < 100)) { f.told = 1; say(w, 'Every shot at the Nexus lands where it already expects one. Without the patch we cannot touch it.', 'warning'); }
+
+  progress(w, { samples: f.samples, patch: f.patch, nexus: w.state.players[FOE].defeated ? 1 : 0 }, (done) => {
+    if (done === 'samples') {
+      f.compiling = 1; f.echoAt = w.tick + secs(8);
+      if (ai) { ai.dormantUntil = w.tick; ai.launchSize = Math.min(ai.launchSize, 8); }
+      say(w, 'That is enough to describe it. The patch is compiling in the Command Kernel, and it knows. Everything it has is coming.', 'warning');
+    }
+    if (done === 'patch') {
+      wipe(w);
+      // Echoes were only ever its memory of our enemies.
+      for (const u of w.state.units.values()) if (u.owner > FOE) u.hp = 0; else if (u.owner === FOE && UNITS[u.def].weapon) { u.hp = Math.min(u.hp, u.maxHp * 0.3); u.adapt = {}; u.lastHit = w.tick; }
+      f.boss = f.masked; f.masked = 0;
+      const c = w.state.buildings.get(f.boss);
+      if (c) w.state.zones.push({ id: w.newId(), type: 'scan', owner: HUMAN, x: c.x, z: c.z, r: 9, until: w.tick + secs(15), pool: 0 });
+      say(w, 'Patch applied. The echoes are gone, its army is falling apart, and it has forgotten everything it knew about us. Go for the Nexus now.', 'warning');
+    }
+    if (done === 'nexus') say(w, MISSIONS.zero_day.ending);
+  });
+
+  // ---- the Nexus rewriting itself
+  const boss = f.boss ? w.state.buildings.get(f.boss) : undefined;
+  if (boss && f.phase > f.warned) {
+    f.warned = f.phase;
+    const type = LEARNABLE[f.immune - 1];
+    for (const u of w.state.units.values()) if (u.owner === HUMAN && (u.x - boss.x) ** 2 + (u.z - boss.z) ** 2 < 100) { u.slowBy = 0.5; u.slowUntil = w.tick + secs(3); }
+    for (let i = 0; i < plan.guards; i++) for (const id of ['zero_hydra', 'zero_wraith'] as const) w.spawnUnit(id, FOE, boss.x - 5 + random(w.state) * 2, boss.z - 3 + i * 2, 'shard');
+    say(w, `The Nexus has rewritten itself. ${type[0].toUpperCase()}${type.slice(1)} damage does nothing to it now. Hit it with anything else.`, 'warning');
+  }
+
+  // ---- echoes
+  if (!f.patched && w.tick >= f.echoAt) {
+    const siege = f.compiling === 1;
+    f.echoAt = w.tick + secs(siege ? plan.siege : plan.every);
+    echo(w, ECHOES[f.echo % ECHOES.length], plan.size + Math.min(f.echo, 14) * plan.grows);
+    f.echo++;
+  }
+  if (w.tick % secs(5) === 0) for (const { owner } of ECHOES) press(w, owner, [...w.state.units.values()].filter((u) => u.owner === owner && !u.orders.length && !u.target));
+  return 'playing';
+}
+
+/** A raid by units Zero Day remembers. These are scripted: its commander pays for its own army as usual. */
+function echo(w: World, e: (typeof ECHOES)[number], budget: number): void {
+  const f = w.state.mode.flags, gate = GATES[Math.floor(random(w.state) * GATES.length)], pool = FACTIONS[w.state.players[e.owner].faction].units.filter((u) => u !== 'data_miner' && UNITS[u].supply <= Math.max(2, budget / 3)), party: Unit[] = [];
+  for (let left = budget; left > 0;) {
+    const id = pool[Math.floor(random(w.state) * pool.length)];
+    left -= UNITS[id].supply;
+    party.push(w.spawnUnit(id, e.owner, gate.x + (random(w.state) - 0.5) * 7, gate.z + (random(w.state) - 0.5) * 4, 'echo'));
+  }
+  press(w, e.owner, party);
+  const bit = 1 << e.owner;
+  if (!(f.seen & bit)) { f.seen |= bit; say(w, e.line, 'warning'); }
+}
+function press(w: World, owner: number, units: Unit[]): void {
+  const to = units.length ? nearest([...w.state.buildings.values()].filter((b) => b.owner === HUMAN && BUILDINGS[b.def].core), units[0]) : undefined;
+  if (to) execute(w, owner, { type: 'attack_move', units: units.map((u) => u.id), x: to.x, z: to.z });
 }

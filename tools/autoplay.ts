@@ -1,10 +1,10 @@
 /** Lets the AI play the human seat in a mission or survival, to check pacing.
- *  Usage: npx tsx tools/autoplay.ts initial_infection|memory_wars|hostile_takeover|survival [seed] [easy|normal|hard]
+ *  Usage: npx tsx tools/autoplay.ts initial_infection|memory_wars|hostile_takeover|zero_day|survival [seed] [easy|normal|hard]
  *  VERBOSE=1 lists changes of hands; FORCES=60 prints both sides every 60 seconds. */
 import { secs, TICK_RATE } from '../src/data/balance';
 import { UNITS } from '../src/data/units';
 import { createAi } from '../src/sim/ai';
-import { contest, installations, march, memorySectors, MISSIONS, type MissionId, raiders } from '../src/sim/missions';
+import { contest, installations, knowledge, march, memorySectors, MISSIONS, type MissionId, raiders } from '../src/sim/missions';
 import { Simulation } from '../src/sim/simulation';
 import type { Difficulty } from '../src/sim/state';
 
@@ -42,13 +42,14 @@ while (s.mode.outcome === 'playing' && s.tick < 45 * 60 * TICK_RATE) {
   if (what === 'hostile_takeover' && s.tick % secs(2) === 0) { if (s.mode.flags.masked) takeover(); else assault(); }
   if (process.env.FORCES && s.tick % secs(+process.env.FORCES) === 0) {
     const side = (o: number): string => { const c: Record<string, number> = {}; for (const u of s.units.values()) if (u.owner === o) c[u.def] = (c[u.def] ?? 0) + UNITS[u.def].supply; const n = Object.values(c).reduce((a, b) => a + b, 0) - (c.data_miner ?? 0); return `${c.data_miner ?? 0} miners, ${n} army, ${s.players[o].cpu | 0}/${s.players[o].data | 0}`; };
-    console.log(`${at()}  vault ${w.cores(1)[0]?.hp ?? 0}  us: ${side(0)}  |  them: ${side(1)}  ${s.ai[0].mode}`);
+    console.log(`${at()}  vault ${w.cores(1)[0]?.hp ?? 0}  us: ${side(0)}  |  them: ${side(1)}  ${s.ai[0].mode}${knowledge(w) ? `  samples ${s.mode.flags.samples}, patch ${s.mode.flags.patch | 0}, knows ${knowledge(w)!.types.map((t) => `${t.type} ${(t.level * 100) | 0}`).join(' ')}` : ''}`);
   }
   for (const e of sim.tick()) {
     if (e.type === 'objective' && e.done) log.push(`${e.id} ${at()}`);
     if (!process.env.VERBOSE) continue;
     if (e.type === 'sector') log.push(`${e.name}=${e.owner} ${at()}`);
     if (e.type === 'takeover' && e.done) log.push(`${e.def}=${e.owner} ${at()}`);
+    if (e.type === 'rewrite') log.push(`immune to ${e.immune} ${at()}`);
     if (e.type === 'message' && /deleted\./.test(e.text)) log.push(`${e.text.split('.')[0]} ${at()}`);
   }
 }

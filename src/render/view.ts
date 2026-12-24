@@ -162,6 +162,12 @@ export class GameView {
         if (b && this.heard(b.x, b.z)) { fx.burst('shield_pulse', b.x, this.terrain.heightAt(b.x, b.z) + 0.12, b.z, b.size * 1.9, { flat: true }); fx.spray(b.x, 1.2, b.z, 20, 4, BLUE); }
         break;
       }
+      case 'rewrite': {
+        if (!this.heard(e.x, e.z)) break;
+        const y = this.terrain.heightAt(e.x, e.z), tint = TEAM.zero_day;
+        fx.burst('shield_pulse', e.x, y + 0.12, e.z, 20, { flat: true, life: 1, tint }); fx.burst('quarantine_field', e.x, y + 0.15, e.z, 12, { flat: true, life: 1.2, tint }); fx.spray(e.x, y + 2, e.z, 70, 9, tint, 0.2, 1.2); this.stage.addShake(0.4);
+        break;
+      }
       case 'takeover': {
         if (!e.done || !this.heard(e.x, e.z)) break;
         const y = this.terrain.heightAt(e.x, e.z), size = BUILDINGS[e.def].size, c = e.owner === this.player ? BLUE : AMBER;
@@ -344,6 +350,9 @@ export class GameView {
     if (b.shield > 1) this.fx.dome(b.x, y, b.z, b.size * 0.68, top * 0.95, BLUE.clone().multiplyScalar(0.28));
     if (b.built && b.hp < b.maxHp * 0.45 && Math.random() < dt * 4 * (1 - b.hp / b.maxHp)) this.fx.burst('electrical_explosion', b.x + (Math.random() - 0.5) * b.size * 0.7, y + top * 0.6, b.z + (Math.random() - 0.5) * b.size * 0.7, 1.1);
     if (b.built && !locked && (b.queue[0]?.progress || b.research[0])) this.fx.sprite('data_transfer', b.x, y + top + 0.1, b.z, 1.2, this.time + b.id, 0, false, 0.55);
+    // The Nexus shows its shell while something cannot hurt it: whole before the patch, thinner after a rewrite.
+    const flags = w.state.mode.flags;
+    if (w.state.mode.mission === 'zero_day' && (flags.masked === b.id || (flags.boss === b.id && flags.immune))) this.fx.dome(b.x, y, b.z, b.size * 0.75, top * 1.05, TEAM.zero_day.clone().multiplyScalar(flags.masked ? 0.5 : 0.22 + 0.08 * Math.sin(this.time * 5)));
     // A change of hands: the ring closes in as the seal breaks, or as the enemy sets one.
     const seal = sealProgress(w, b);
     if (seal > 0) { const c = mine ? AMBER : BLUE; this.fx.marker(4, b.x, y, b.z, b.size / 2 + 3.5, c, 0.45); this.fx.marker(2, b.x, y, b.z, b.size / 2 + 3.5 - seal * 2.6, c, 1, this.time); }

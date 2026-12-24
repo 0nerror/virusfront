@@ -3,6 +3,7 @@ import { BALANCE, DAMAGE_TABLE, DT, secs } from '../data/balance';
 import { BUILDINGS } from '../data/buildings';
 import type { ArmorClass, DamageType, WeaponDef } from '../data/types';
 import { UNITS } from '../data/units';
+import { immuneTo, study, throughLearning } from './learning';
 import type { Building, EntityId, Unit, Zone } from './state';
 import { SEIZED, type World } from './world';
 
@@ -19,18 +20,20 @@ const inZone = (z: Zone, e: { x: number; z: number }): boolean => (z.x - e.x) **
 // ---------------------------------------------------------------------- damage
 export function applyDamage(w: World, t: Combatant, amount: number, type: DamageType, bonus: WeaponDef['bonusVs'], source: EntityId, owner: number): void {
   if (t.hp <= 0 || (t.kind === 'building' && t.tag === SEIZED)) return;
-  if (w.state.mode.flags.masked === t.id) { w.emit({ type: 'absorbed', x: t.x, z: t.z, by: 'barrier' }); alertAttack(w, t); return; }
+  if (w.state.mode.flags.masked === t.id || (w.state.mode.flags.boss === t.id && immuneTo(w) === type)) { w.emit({ type: 'absorbed', x: t.x, z: t.z, by: 'barrier' }); alertAttack(w, t); return; }
   const cls = armorClass(t);
   let dmg = amount * DAMAGE_TABLE[type][cls] * (bonus?.[cls] ?? 1);
   if (t.kind === 'unit') {
     if (t.tracedUntil > w.tick) dmg *= ABILITIES.trace.power;
     if (t.wardUntil > w.tick) dmg *= 0.5;
-    if (UNITS[t.def].traits.includes('adaptive')) {
+    if (UNITS[t.def].traits.includes('adaptive') && !w.state.mode.flags.patched) {
       const halved = owner >= 0 && w.hasTech(owner, 'polymorphic_detection') ? 0.5 : 1;
       dmg *= 1 - (t.adapt[type] ?? 0) * halved;
       t.adapt[type] = Math.min(BALANCE.adaptCap, (t.adapt[type] ?? 0) + BALANCE.adaptPerHit);
     }
   } else if (t.built && w.encryptionCover(t)) dmg *= 1 - BUILDINGS.encryption_node.aura!.damageReduction;
+  const against = owner >= 0 && w.hostile(owner, t.owner);
+  if (against) dmg *= throughLearning(w, owner, type);
   const armor = t.kind === 'unit' ? UNITS[t.def].armor : BUILDINGS[t.def].armor;
   dmg = Math.max(dmg - armor, dmg * 0.25);
 
@@ -46,6 +49,7 @@ export function applyDamage(w: World, t: Combatant, amount: number, type: Damage
   const soaked = Math.min(t.shield, dmg);
   t.shield -= soaked; dmg -= soaked;
   t.hp -= dmg;
+  if (owner === 0 && against) study(w, t, type, dmg);
   alertAttack(w, t);
   if (t.hp <= 0) {
     if (owner >= 0) {

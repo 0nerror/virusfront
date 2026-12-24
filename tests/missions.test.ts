@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { TICK_RATE } from '../src/data/balance';
-import { installations, LESSONS, type LessonId, memorySectors, objectiveSites, practiceTarget, sealProgress } from '../src/sim/missions';
+import type { DamageType } from '../src/data/types';
+import { applyDamage } from '../src/sim/combat';
+import { installations, knowledge, LESSONS, type LessonId, memorySectors, objectiveSites, practiceTarget, sealProgress } from '../src/sim/missions';
 import { Simulation } from '../src/sim/simulation';
 import type { Difficulty } from '../src/sim/state';
 import { core, mine, run, spawn } from './helpers';
@@ -209,5 +211,81 @@ describe('campaign: Hostile Takeover', () => {
     const sim = Simulation.create({ mode: 'skirmish', map: 'vault_district', enemy: 'virulence', difficulty: 'normal', seed: 3 });
     run(sim, 1500, () => sim.world.state.mode.outcome !== 'playing');
     expect(sim.world.state.mode.outcome).toBe('defeat');
+  });
+});
+
+describe('campaign: Zero Day', () => {
+  const start = (difficulty: Difficulty = 'easy') => {
+    const sim = Simulation.create({ mode: 'campaign', mission: 'zero_day', difficulty, seed: 5 });
+    return { sim, w: sim.world, m: sim.world.state.mode, f: sim.world.state.mode.flags };
+  };
+  const quietStart = (difficulty: Difficulty = 'easy') => { const s = start(difficulty); s.w.state.ai.length = 0; s.f.echoAt = 1e9; return s; };
+  const hit = (sim: Simulation, t: Parameters<typeof applyDamage>[1], n: number, type: DamageType) => applyDamage(sim.world, t, n, type, undefined, 0, 0);
+  const tank = (sim: Simulation) => { const u = spawn(sim, 'zero_titan', 1, 48, 48); u.hp = u.maxHp = 1e6; u.tag = 'x'; return u; };
+  const level = (sim: Simulation, type: string) => knowledge(sim.world)!.types.find((t) => t.type === type)!.level;
+
+  it('starts with a working base facing an established enemy', () => {
+    const { w, m } = start('hard');
+    expect(w.ownedBuildings(0).map((b) => b.def)).toEqual(expect.arrayContaining(['command_kernel', 'packet_factory', 'security_operations_center', 'firewall_array']));
+    expect(w.ownedBuildings(1, 'firewall_array')).toHaveLength(3);
+    for (const u of w.state.units.values()) if (u.def === 'data_miner') expect(u.orders[0]?.type).toBe('gather');
+    expect(m.objectives.filter((o) => !o.hidden).map((o) => o.id)).toEqual(['samples']);
+  });
+  it('learns the damage it meets, up to a limit, shares it, and forgets', () => {
+    const { sim, w, f } = quietStart(), a = tank(sim), b = tank(sim);
+    for (let i = 0; i < 40; i++) hit(sim, a, 100, 'pierce');
+    expect(level(sim, 'pierce')).toBeCloseTo(f.learnCap); expect(level(sim, 'packet')).toBe(0);
+    const loss = (type: DamageType) => { b.adapt = {}; const h = b.hp; hit(sim, b, 100, type); return h - b.hp; };
+    f.learn_pierce = 0.3; const known = loss('pierce'); f.learn_pierce = 0; const fresh = loss('pierce');
+    expect(known / fresh).toBeGreaterThan(0.6); expect(known / fresh).toBeLessThan(0.75);
+    f.learn_pierce = 0.3; w.state.players[0].techs.push('polymorphic_detection'); expect(loss('pierce')).toBeGreaterThan(known + 8);
+    run(sim, 60); expect(level(sim, 'pierce')).toBeLessThan(0.25); expect(level(sim, 'pierce')).toBeGreaterThan(0.1);
+  });
+  it('punishes a single weapon more than a mix', () => {
+    const dealt = (types: DamageType[]) => { const { sim } = quietStart('normal'), t = tank(sim); let n = 0; for (let i = 0; i < 60; i++) { t.adapt = {}; hit(sim, t, 60, types[i % types.length]); n = Math.max(n, ...types.map((k) => level(sim, k))); } return n; };
+    expect(dealt(['arc'])).toBeGreaterThan(0.33); expect(dealt(['arc', 'pierce', 'packet', 'siege'])).toBeLessThan(0.25);
+  });
+  it('gives two samples for unfamiliar damage and one for familiar', () => {
+    const { sim, f } = quietStart(), kill = (type: DamageType) => { const n = f.samples, u = spawn(sim, 'worm_runner', 2, 48, 48); hit(sim, u, 1e4, type); run(sim, 0.2); return f.samples - n; };
+    expect(kill('siege')).toBe(2); f.learn_arc = 0.3; expect(kill('arc')).toBe(1);
+  });
+  it('sends echoes of all three old enemies, each introduced once', () => {
+    const { sim, w, f } = start(); w.state.ai.length = 0; core(sim).hp = core(sim).maxHp = 1e6;
+    const seen = new Set<number>(), ev = [...Array(12)].flatMap(() => { const e = run(sim, 60); for (const u of w.state.units.values()) if (u.tag === 'echo') seen.add(u.owner); return e; });
+    expect([...seen].sort()).toEqual([2, 3, 4]);
+    expect(ev.filter((e) => e.type === 'message' && /Virulence worms|Lockdown now|Phantom signatures/.test(e.text))).toHaveLength(3);
+    expect(f.echo).toBeGreaterThan(3); expect(f.samples).toBeGreaterThan(0); // they really attack
+  });
+  it('compiles only in a kernel that works', () => {
+    const { sim, w, m, f } = quietStart(); f.samples = 100; run(sim, 10);
+    expect(m.objectives[0].done).toBe(true); f.echoAt = 1e9; const p = f.patch; expect(p).toBeGreaterThan(5);
+    core(sim).lockedUntil = w.tick + 200; const ev = run(sim, 9); expect(f.patch - p).toBeLessThan(0.6); expect(knowledge(w)!.stalled).toBe(true);
+    expect(ev.some((e) => e.type === 'message' && /Patch Bot/.test(e.text))).toBe(true);
+    run(sim, 10); expect(f.patch - p).toBeGreaterThan(5);
+  });
+  it('shields the Nexus until the patch, then makes it rewrite itself twice', () => {
+    const { sim, w, m, f } = quietStart(), nexus = core(sim, 1);
+    hit(sim, nexus, 500, 'siege'); expect(nexus.hp).toBe(nexus.maxHp);
+    f.learn_arc = 0.3; const old = spawn(sim, 'encryptor', 3, 48, 30), foe = spawn(sim, 'zero_hydra', 1, 60, 30); f.samples = 100; run(sim, 1); f.patch = 100; run(sim, 1);
+    expect(w.state.units.has(old.id)).toBe(false); expect(foe.hp).toBeLessThan(foe.maxHp * 0.4); expect(level(sim, 'arc')).toBe(0); expect(objectiveSites(w)[0].x).toBeCloseTo(nexus.x);
+    hit(sim, nexus, 100, 'arc'); hit(sim, nexus, 1e6, 'siege'); // one shot cannot skip a phase
+    expect(nexus.hp).toBeCloseTo(nexus.maxHp * 2 / 3); expect(f.phase).toBe(1);
+    const at = nexus.hp; hit(sim, nexus, 500, 'siege'); expect(nexus.hp).toBe(at); hit(sim, nexus, 500, 'arc'); expect(nexus.hp).toBeLessThan(at);
+    const ev = run(sim, 1); expect([...w.state.units.values()].filter((u) => u.tag === 'shard')).toHaveLength(2);
+    expect(ev.some((e) => e.type === 'message' && /Siege damage does nothing/.test(e.text))).toBe(true);
+    hit(sim, nexus, 1e6, 'packet'); expect(nexus.hp).toBeCloseTo(nexus.maxHp / 3); expect(f.immune).toBe(1);
+    w.state.players[1].cpu = 0; hit(sim, nexus, 1e6, 'siege'); run(sim, 1); expect(m.outcome).toBe('victory');
+  });
+  it('is lost with the kernel, and saves exactly', () => {
+    const { sim } = start('normal'); run(sim, 260);
+    const b = Simulation.load(sim.save()), strip = (s: Simulation) => s.save().replace(/"savedAt":"[^"]*"/, '');
+    run(sim, 60); run(b, 60); expect(strip(b)).toBe(strip(sim));
+    sim.world.state.players[0].cpu = 0; for (const c of sim.world.cores(0)) c.hp = 0; run(sim, 1); expect(sim.world.state.mode.outcome).toBe('defeat');
+  });
+  it('leaves the learning rules out of every other mode', () => {
+    const sim = Simulation.create({ mode: 'skirmish', map: 'origin_chamber', enemy: 'zero_day', difficulty: 'normal', seed: 3 }), t = tank(sim);
+    for (let i = 0; i < 20; i++) hit(sim, t, 100, 'arc');
+    expect(Object.keys(sim.world.state.mode.flags)).toHaveLength(0); expect(t.adapt.arc).toBeCloseTo(0.3);
+    run(sim, 1500, () => sim.world.state.mode.outcome !== 'playing'); expect(sim.world.state.mode.outcome).toBe('defeat');
   });
 });

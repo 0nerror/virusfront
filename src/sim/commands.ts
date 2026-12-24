@@ -191,7 +191,7 @@ export function formation(w: World, units: Unit[], x: number, z: number): Map<En
 
 // ---------------------------------------------------------------------- execution
 export function execute(w: World, owner: number, c: Command): Result {
-  if (w.state.players[owner]?.defeated) return no('Defeated');
+  if (w.state.players[owner]?.defeated && !w.state.players[owner].scripted) return no('Defeated');
   switch (c.type) {
     case 'ransom': {
       const f = w.state.mode.flags, p = w.state.players[owner];
