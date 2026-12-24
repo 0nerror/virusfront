@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "VIRUSFRONT: System Under Siege - a browser real-time strategy game",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "engines": {
     "node": ">=20"
   },

@@ -93,3 +93,11 @@ git push
 - `scripts/` asset sync and validation
 - `tools/` developer utilities
 - `docs/DESIGN.md` rules and architecture
+
+## License
+
+Free to play, use, copy, share and change, for anything noncommercial. **You may not sell this or use it to make money.**
+If you share a copy, include the license or a link to it, and keep the copyright notice.
+
+Copyright 2026 0nerror. [PolyForm Noncommercial License 1.0.0](LICENSE.txt). The three.js library is other people's work
+under its own free license and is not covered by this one; see [THIRD-PARTY.txt](THIRD-PARTY.txt).
