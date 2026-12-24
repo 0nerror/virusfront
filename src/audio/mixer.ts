@@ -1,5 +1,5 @@
 export interface Volumes { master: number; effects: number; music: number; ambience: number }
-export const DEFAULT_VOLUMES: Volumes = { master: 0.8, effects: 0.9, music: 0.55, ambience: 0.5 };
+export const DEFAULT_VOLUMES: Volumes = { master: 0.8, effects: 0.9, music: 0.7, ambience: 0.5 };
 
 /** Gain buses into a bus compressor, a limiter and a final soft clip, so stacked effects never exceed full scale. */
 export class Mixer {

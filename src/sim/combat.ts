@@ -19,6 +19,7 @@ const inZone = (z: Zone, e: { x: number; z: number }): boolean => (z.x - e.x) **
 // ---------------------------------------------------------------------- damage
 export function applyDamage(w: World, t: Combatant, amount: number, type: DamageType, bonus: WeaponDef['bonusVs'], source: EntityId, owner: number): void {
   if (t.hp <= 0) return;
+  if (w.state.mode.flags.masked === t.id) { w.emit({ type: 'absorbed', x: t.x, z: t.z, by: 'barrier' }); alertAttack(w, t); return; }
   const cls = armorClass(t);
   let dmg = amount * DAMAGE_TABLE[type][cls] * (bonus?.[cls] ?? 1);
   if (t.kind === 'unit') {

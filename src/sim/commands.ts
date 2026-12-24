@@ -27,7 +27,9 @@ export type Command =
   | { type: 'upgrade'; building: EntityId }
   | { type: 'cancel_build'; building: EntityId }
   | { type: 'rally'; building: EntityId; x: number; z: number; target?: EntityId }
-  | { type: 'scan'; building: EntityId; x: number; z: number };
+  | { type: 'scan'; building: EntityId; x: number; z: number }
+  /** Records the step of guided training the player has reached; -1 ends it. */
+  | { type: 'training'; lesson: number };
 
 export interface Result { ok: boolean; reason?: string; id?: EntityId }
 const OK: Result = { ok: true };
@@ -188,6 +190,12 @@ export function formation(w: World, units: Unit[], x: number, z: number): Map<En
 export function execute(w: World, owner: number, c: Command): Result {
   if (w.state.players[owner]?.defeated) return no('Defeated');
   switch (c.type) {
+    case 'training': {
+      const f = w.state.mode.flags;
+      if (!f.training) return no('No training in progress');
+      f.lesson = Math.max(-1, Math.floor(c.lesson));
+      return OK;
+    }
     case 'train': case 'cancel_train': case 'research': case 'cancel_research': case 'upgrade': case 'cancel_build': case 'rally': case 'scan':
       return buildingCommand(w, owner, c);
     default: return unitCommand(w, owner, c);
@@ -270,7 +278,7 @@ function buildingCommand(w: World, owner: number, c: Exclude<BuildingCommand, { 
 
 const inside = (w: World, x: number, z: number): boolean => Number.isFinite(x) && Number.isFinite(z) && x >= 0 && z >= 0 && x < w.map.size && z < w.map.size;
 
-function unitCommand(w: World, owner: number, c: Exclude<Command, Exclude<BuildingCommand, { type: 'resume' }>>): Result {
+function unitCommand(w: World, owner: number, c: Exclude<Command, Exclude<BuildingCommand, { type: 'resume' }> | { type: 'training' }>): Result {
   const units: Unit[] = [];
   for (const id of new Set(c.units)) {
     const u = w.state.units.get(id);

@@ -7,14 +7,18 @@ Repository: https://github.com/0nerror/virusfront
 
 ## Status
 
-Playable: the first campaign mission, skirmish against any of the four factions on two maps, and survival.
+Playable: two campaign missions, skirmish against any of the four factions on three maps, and survival.
+
+- **Initial Infection** opens with optional guided training for people new to the genre: camera, selecting, moving,
+  mining, building, training, groups, attacking and repairing. Each step waits until it has really been done.
+- **Memory Wars** is a contest over three memory sectors against the cloaked Phantom faction.
 
 | Part | State |
 | --- | --- |
 | Simulation, enemy commander, modes, saves | Working, tested |
 | Renderer, HUD, menus, controls | Working, tested in Chromium with real mouse and keyboard input |
 | Audio | Working, measured in Chromium |
-| Later campaign missions (Memory Wars, Hostile Takeover, Zero Day) | Not started |
+| Later campaign missions (Hostile Takeover, Zero Day) | Not started |
 
 Known limits: tested only in Chromium so far, without a graphics card, so frame rate on real hardware is unmeasured.
 No touch controls. Some browsers reserve Ctrl+number for tabs; Alt+number also sets a control group.
@@ -48,7 +52,7 @@ Then open the address it prints. The assets are copied into place automatically.
 | `npm run assets:sync` | Copies runtime assets into `public/` |
 | `npm run audio:check` | Renders the audio in Chromium and measures it. Set `CHROMIUM` to your browser binary if it is not found. Add `-- preview.wav` to save a sample |
 | `npm run sim -- [faction\|all] [easy\|normal\|hard] [matches] [map]` | Plays AI-vs-AI matches in the terminal |
-| `npx tsx tools/autoplay.ts campaign\|survival [seed]` | Lets the AI play your side, to check pacing |
+| `npx tsx tools/autoplay.ts initial_infection\|memory_wars\|survival [seed] [easy\|normal\|hard]` | Lets the AI play your side, to check pacing |
 | `npx tsx tools/show-map.ts [map]` | Prints a map as text |
 
 ## Asset kit

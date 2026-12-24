@@ -53,3 +53,26 @@ or it will give away Trojan Probes and cloaked units.
 - `malware_spore`, `ransom_drone`, `phantom_manta` and `zero_wraith` fly; the other enemy units walk.
 - Footprints: cores 5x5; factories, SOC and Sandbox Facility 4x4; clusters, extractors and hub 3x3; the rest 2x2.
 - glTF mesh nodes reuse pivot names, so pivots are the named nodes that have no mesh.
+
+## Campaign
+
+`src/sim/missions.ts` holds both missions. Their state lives in `mode.objectives` and `mode.flags` as plain numbers,
+so saves and replays need nothing extra.
+
+**Guided training** (Initial Infection). `src/ui/tutorial.ts` watches the player and decides when a step is done,
+because looking around and selecting are not commands. It reports each step with a `training` command. The simulation
+uses that to set the scene (a practice target, a small attack, something to repair) and to keep the enemy commander
+asleep. When training ends, the enemy's banked resources are cut back to a normal start.
+
+**Memory Wars** (`heap_exchange` map).
+- A sector is captured by 10 seconds of armed presence with no enemy there. Cloaked units count. Contested sectors freeze.
+- Two or more held sectors restore the heap for the player, or overwrite it for Phantom. Overwriting it fully is a defeat.
+- Each held sector gives its owner 1 DATA every 2 seconds.
+- Raiding parties are drawn from the enemy's own trained army. Only the two early saboteurs are scripted.
+- The Gateway cannot be harmed until the heap is restored.
+
+## Music
+
+`src/audio/music.ts` plays a written score: four eight-bar sections over one theme, on synthesized strings, bass,
+bells, brass, pads and drums. Each faction has its own mode, key and tempo. Intensity follows the fighting and adds
+players: a light groove while building, driven bass and snare on contact, brass and full percussion in battle.

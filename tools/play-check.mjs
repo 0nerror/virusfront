@@ -2,7 +2,7 @@
  * Plays the game in Chromium with real mouse and keyboard input and checks what happened.
  *   node tools/play-check.mjs [screenshot folder]
  * Uses its own dev server, or BASE=http://host/path/ to test a build that is already being served.
- * ONLY=controls,endings,window,battle picks scenarios. Set CHROMIUM to a browser binary if the default is not present, SHOTS=1 for full-quality screenshots.
+ * ONLY=controls,lessons-move,lessons-build,lessons-fight,lessons-resume,memory,endings,window,battle picks scenarios. Set CHROMIUM to a browser binary if the default is not present, SHOTS=1 for full-quality screenshots.
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -46,7 +46,7 @@ const controls = async (g) => {
   const { page, expect } = g;
   await g.open();
   expect(await page.evaluate(() => window.virusfront.debug.audio === null), 'sound must wait for a gesture');
-  await g.click('Campaign'); await g.click('Start mission'); await g.frames();
+  await g.click('Campaign'); await page.getByRole('radio', { name: /Skip training/ }).click(); await g.click('Start mission'); await g.frames();
   expect(await page.evaluate(() => window.virusfront.debug.audio?.ctx.state === 'running'), 'sound runs after the first click');
   const core = await g.game((s) => { const c = s.world.cores(0)[0]; return { x: c.x, z: c.z, id: c.id }; });
 
@@ -163,10 +163,11 @@ const controls = async (g) => {
 
 const endings = async (g) => {
   const { page, expect } = g;
-  await g.open(); await g.click('Campaign'); await g.click('Start mission'); await g.frames();
+  await g.open(); await g.click('Campaign'); await page.getByRole('radio', { name: /Skip training/ }).click(); await g.click('Start mission'); await g.frames();
   await g.game((s) => { for (const b of s.world.state.buildings.values()) if (b.owner === 1) b.hp = 0; }); await g.skip(2);
   await page.locator('.dialog.victory').waitFor({ timeout: 15000 }); await g.shot('victory');
   expect((await page.evaluate(() => localStorage.getItem('virusfront.progress.v1'))).includes('initial_infection'), 'winning records the mission');
+  expect(await page.getByRole('button', { name: 'Next mission' }).count() === 1, 'victory offers the next mission');
   await g.click('Play again'); await g.frames();
   expect(await g.game((s) => s.world.tick < 100 && s.world.state.mode.outcome === 'playing'), 'play again starts over');
   await g.game((s) => { for (const e of [...s.world.state.buildings.values(), ...s.world.state.units.values()]) if (e.owner === 0) e.hp = 0; }); await g.skip(2);
@@ -224,8 +225,120 @@ const battle = async (g) => {
   await g.shot('battle');
 };
 
+/** Follows the guided training the way a newcomer would: real mouse and keys, doing only what the coach asks. Three parts run side by side. */
+const trainee = async (g, from) => {
+  const { page, expect } = g, coach = page.locator('.coach');
+  await g.open(); await g.click('Campaign'); if (!from) await g.shot('briefing');
+  expect(await page.getByRole('radio', { name: /Teach me/ }).getAttribute('aria-checked') === 'true', 'training is on for a first game');
+  await g.click('Start mission'); await g.frames(3);
+  for (let i = 0; i < from; i++) { await coach.getByRole('button', { name: 'Skip step' }).click(); await g.frames(); }
+  const step = () => page.locator('.coach h2').textContent(), seen = [];
+  const reach = async (title) => { await page.waitForFunction((t) => document.querySelector('.coach h2')?.textContent === t && !document.querySelector('.coach.done'), title, { timeout: 15000 }).catch(() => {}); const now = await step(); seen.push(now); expect(now === title, `training reaches "${title}" (at "${now}")`); if (now !== title) throw new Error('stuck'); await g.frames(2); await g.shot(`train-${String(from + seen.length).padStart(2, '0')}`); };
+  const says = async (re) => { await page.waitForFunction((r) => new RegExp(r).test(document.querySelector('.coach > p').textContent), re.source, { timeout: 6000 }).catch(() => {}); const t = await page.locator('.coach > p').first().textContent(); expect(re.test(t), `coach says ${re} (said "${t}")`); };
+  const units = (worker) => g.game((s, w) => [...s.world.state.units.values()].filter((u) => u.owner === 0 && (u.def === 'data_miner') === w).map((u) => ({ id: u.id, x: u.x, z: u.z })), worker);
+  /** Drags a box around units, clear of the panels. */
+  const box = async (list) => { const p = []; for (const u of list) p.push(await g.at(u.x, u.z, 0.4)); const X = p.map((q) => q.x), Y = p.map((q) => q.y); await page.mouse.move(Math.max(300, Math.min(...X) - 25), Math.max(60, Math.min(...Y) - 25)); await page.mouse.down(); await page.mouse.move(Math.max(...X) + 25, Math.max(...Y) + 25, { steps: 4 }); await page.mouse.up(); await g.frames(); };
+  const click = async (x, z, h = 0, o = {}) => { const p = await g.at(x, z, h); await page.mouse.move(p.x, p.y); await g.frames(); await page.mouse.click(p.x, p.y, o); await g.frames(); };
+  const right = { button: 'right' };
+  const core = await g.game((s) => { const c = s.world.cores(0)[0]; return { x: c.x, z: c.z }; });
+  return { page, expect, coach, reach, says, units, box, click, right, core };
+};
+const lessonsMove = async (g) => {
+  const { page, expect, reach, units, box, click, right, core } = await trainee(g, 0);
+  await reach('Look around');
+  await page.keyboard.down('ArrowRight'); await page.waitForFunction(() => document.querySelector('.coach.done'), null, { timeout: 15000 }); await page.keyboard.up('ArrowRight');
+  await reach('Zoom'); await page.mouse.move(700, 300); for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, 100); await g.frames(); }
+  await reach('Find your base'); await page.keyboard.press('h');
+  await reach('Select one unit');
+  // Stop the clock so that the click lands on the miner that was measured.
+  await page.keyboard.press('p'); await g.frames(3);
+  let u = (await units(true)); await click(u[0].x, u[0].z, 0.4);
+  await reach('Select several units'); await box(await units(true));
+  await page.keyboard.press('p');
+  await reach('Move'); await click(core.x + 6, core.z - 5, 0, right);
+  await reach('Mine CPU');
+  const node = await g.game((s) => { const c = s.world.cores(0)[0], n = [...s.world.state.nodes.values()].filter((k) => k.def === 'processor_node').sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z)); return n.map((k) => ({ x: k.x, z: k.z })).slice(0, 6); });
+  expect((await g.game((s) => s.guide.length)) >= 4, 'nodes are marked');
+  for (const n of node) { const p = await g.at(n.x, n.z, 0.4); if (p.x > 320 && p.y > 80 && p.y < 440) { await click(n.x, n.z, 0.4, right); break; } }
+  await reach('Train a unit');
+};
+const lessonsBuild = async (g) => {
+  const { page, expect, reach, says, units, click, core } = await trainee(g, 7);
+  let u;
+  await reach('Train a unit'); await click(core.x, core.z, 1); await says(/press Q/); await g.frames(8);
+  expect(await page.locator('.cmd.guide').getAttribute('aria-label') === 'Data Miner', 'the right button glows');
+  await page.keyboard.press('q');
+  const place = async (label, x, z) => {
+    await g.skip(20); await page.keyboard.press('Escape'); if (await page.locator('.menus.on').count()) await page.keyboard.press('Escape');
+    await page.keyboard.press('p'); await g.frames(3); u = await units(true);
+    let ok = false;
+    for (const m of u) { await click(m.x, m.z, 0.4); if (await g.game((s) => s.units().length === 1)) { ok = true; break; } }
+    expect(ok, 'a miner can be clicked'); await page.keyboard.press('p');
+    await says(/Press B/); await page.keyboard.press('b'); await says(new RegExp(`Click ${label}`)); await g.frames(8);
+    await page.locator('.cmd.guide').click(); await says(/Green means it fits/); await click(x, z); await says(/walking to the site|building it/); await g.skip(6); await g.frames(8); await says(/is building it/); await g.skip(45);
+  };
+  await reach('Build a Packet Factory'); await place('Packet Factory', core.x + 8, core.z + 2);
+  await reach('Build a Network Relay'); await place('Network Relay', core.x + 6, core.z - 6);
+  await reach('Train three fighters');
+};
+const lessonsFight = async (g) => {
+  const { page, expect, coach, reach, says, units, box, click, right, core } = await trainee(g, 10);
+  let u;
+  await g.game((s) => { const w = s.world, c = w.cores(0)[0]; w.addBuilding('packet_factory', 0, c.cx + 6, c.cz + 2, true); w.addBuilding('network_relay', 0, c.cx + 7, c.cz - 4, true); w.navDirty = true; s.player.cpu = 600; }); await g.skip(1);
+  await reach('Train three fighters'); await says(/press G/); await page.keyboard.press('g'); await says(/three times/);
+  for (let i = 0; i < 4; i++) { await page.keyboard.press('q'); await g.skip(16); } await g.skip(10);
+  await reach('Make a group'); const army = await units(false); await g.look(army[0].x, army[0].z); await box(army); await says(/Hold Alt/); await page.keyboard.press('Alt+Digit1'); await says(/Press 1/); await page.keyboard.press('1');
+  await reach('Attack a target'); await g.frames(12); await says(/corrupted relay/);
+  const t = await g.game((s) => s.guide[0]); await g.look(t.x, t.z); await click(t.x, t.z, 0.5, right); await g.skip(40);
+  await reach('Fight off an attack'); await says(/Press A/); await page.keyboard.press('a'); await says(/left-click the ground/); await g.look(core.x + 8, core.z); await click(core.x + 11, core.z); await g.skip(60);
+  await reach('Repair the damage'); await page.keyboard.press('p'); await g.frames(3); u = await units(true);
+  for (const m of u) { await g.look(m.x, m.z); await click(m.x, m.z, 0.4); if (await g.game((s) => s.units().length === 1)) break; }
+  await page.keyboard.press('p'); await says(/Right-click the damaged/); const hurt = await g.game((s) => s.guide[0]); await g.look(hurt.x, hurt.z); await click(hurt.x, hurt.z, 0.6, right);
+  await reach('You are ready'); await coach.getByRole('button', { name: 'Start the mission' }).click(); await g.frames(10);
+  expect(!(await coach.isVisible()) && await page.locator('.goals').isVisible(), 'the coach leaves and objectives appear');
+  expect(await g.game((s) => s.world.state.mode.flags.training === 0 && s.world.cores(0).length === 1), 'the mission begins');
+  await g.shot('train-end');
+};
+const lessonsResume = async (g) => {
+  const { page, expect, coach, reach } = await trainee(g, 0);
+  // Declining, skipping and resuming.
+  await page.keyboard.press('Escape'); if (!(await page.locator('.menus.on').count())) await page.keyboard.press('Escape');
+  await g.click('Restart'); await g.click('Restart'); await reach('Look around');
+  await coach.getByRole('button', { name: 'Skip step' }).click(); await reach('Zoom');
+  await page.keyboard.press('Escape'); await g.click('Save game'); await page.locator('.save-new input').fill('Lesson'); await page.locator('.save-new button').click(); await page.locator('.save', { hasText: 'Lesson' }).waitFor();
+  await g.open(); await g.click('Load game'); await page.locator('.save', { hasText: 'Lesson' }).getByRole('button', { name: 'Load' }).click(); await reach('Zoom');
+  await coach.getByRole('button', { name: 'End training' }).click(); await g.frames(10); expect(!(await coach.isVisible()), 'training can be ended early');
+};
+
+const memory = async (g) => {
+  const { page, expect } = g;
+  await g.open(); await g.click('Campaign'); await page.getByRole('radio', { name: /Memory Wars/ }).click(); await g.shot('memory-briefing');
+  expect(/heap/.test(await page.locator('.briefing').textContent()) && !(await page.getByRole('radio', { name: /Teach me/ }).count()), 'the second mission has its own briefing');
+  await page.getByRole('radio', { name: /Easy/ }).click(); await g.click('Start mission'); await g.frames(10);
+  expect(await g.game((s) => s.world.map.id === 'heap_exchange' && s.world.state.mode.mission === 'memory_wars' && s.world.state.ai[0].difficulty === 'easy'), 'Memory Wars starts');
+  expect(await page.locator('.clock .status').textContent() === 'Memory Wars' && await page.locator('.sectors button').count() === 3, 'sector display'); await g.shot('memory-start');
+  // March the starting squad into the west sector with real orders.
+  await page.keyboard.press('p'); await g.game((s) => s.select([...s.world.state.units.values()].filter((u) => u.owner === 0 && u.def !== 'data_miner').map((u) => u.id)));
+  await page.locator('.sectors button').first().click(); await g.frames(3); await page.keyboard.press('a'); let p = await g.at(24, 24); await page.mouse.click(p.x, p.y); await page.keyboard.press('p');
+  await g.skip(45); await g.frames(10); await g.shot('memory-sector');
+  expect(await g.game((s) => s.world.state.mode.flags.owner0 === 0) && await page.locator('.sectors button.ours').count() === 1, 'the squad captures the west sector');
+  expect(/West sector captured/.test(await page.locator('.log').textContent()), 'the log reports it');
+  await g.game((s) => { const w = s.world; for (const [d, x, z] of [['firewall_trooper', 46, 46], ['spam_blocker', 47, 44]]) w.spawnUnit(d, 0, x, z); for (const x of [64, 68]) w.spawnUnit('rootkit_stalker', 1, x, 69).tag = 'x'; }); await g.skip(14); await g.frames(12);
+  expect(await page.locator('.sectors .ours').count() === 2 && await page.locator('.sectors .theirs').count() === 1 && await g.game((s) => s.world.state.mode.flags.restore > 0), 'two sectors restore the heap, one is lost');
+  await g.look(44, 44); await g.frames(8); await g.shot('memory-center');
+  { const c = await g.game((s) => { const k = s.world.cores(1)[0]; s.world.spawnUnit('packet_sniffer', 0, k.x - 6, k.z).hp = 1e6; return { x: k.x, z: k.z }; }); await g.skip(2); await g.look(c.x, c.z); p = await g.at(c.x, c.z, 1); await page.mouse.click(p.x, p.y); await g.frames(10); expect(/Masked/.test(await page.locator('.info').textContent()), 'the Gateway explains that it is masked'); await g.look(44, 44); }
+  await g.game((s) => { s.world.state.mode.flags.restore = 99.9; }); await g.skip(3); await g.frames(10); await g.shot('memory-restored');
+  await g.game((s) => { const w = s.world; w.state.players[0].stats.dataMined = 60; w.spawnUnit('packet_sniffer', 0, 20, 60); }); await g.skip(1); await g.frames(8);
+  expect(await g.game((s) => s.guide.length === 1), 'the gateway is marked');
+  await g.game((s) => { for (const c of s.world.cores(1)) c.hp = 0; }); await g.skip(2); await page.locator('.dialog.victory').waitFor({ timeout: 15000 });
+  expect(!(await page.getByRole('button', { name: 'Next mission' }).count()), 'no next mission after the last one');
+};
+
 const heavy = { quality: 'medium', size: { width: 1440, height: 860 } };
-await Promise.all([scenario('controls', controls), scenario('endings', endings), scenario('window', window_), scenario('battle', battle, process.env.SHOTS ? heavy : {})]);
+// Two batches: software rendering makes every open page compete for the processor.
+await Promise.all([scenario('controls', controls), scenario('lessons-move', lessonsMove), scenario('lessons-build', lessonsBuild), scenario('lessons-fight', lessonsFight)]);
+await Promise.all([scenario('lessons-resume', lessonsResume), scenario('memory', memory), scenario('endings', endings), scenario('window', window_)]);
+await scenario('battle', battle, process.env.SHOTS ? heavy : {});
 await browser.close(); await server?.close();
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

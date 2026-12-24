@@ -224,4 +224,5 @@ export type SimEvent =
   | { type: 'message'; text: string; tone: 'story' | 'info' | 'warning' }
   | { type: 'objective'; id: string; done: boolean }
   | { type: 'wave'; wave: number }
+  | { type: 'sector'; name: string; /** New holder, or -1. */ owner: number; was: number; x: number; z: number }
   | { type: 'outcome'; outcome: Outcome };

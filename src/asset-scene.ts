@@ -17,7 +17,7 @@ try {
   if (set === 'buildings') BUILDING_IDS.forEach((id, i) => { w.addBuilding(id, i > 0 && i < 5 ? 1 : 0, 70 + (i % 4) * 6 - 2, 40 + Math.floor(i / 4) * 6 - 2, true); });
   if (set === 'walk') { UNIT_IDS.forEach((id, i) => { const u = w.spawnUnit(id, 0, ox + (i % 6) * 2.2, 40 + Math.floor(i / 6) * 2); ids.push(u.id); u.orders = [{ type: 'move', x: u.x + 9, z: u.z + 9 }]; }); }
   view.stage.target.set(+(q.get('x') ?? ox + 6), 0, +(q.get('z') ?? oz + 4)); view.stage.span = +(q.get('span') ?? 14);
-  const nothing = { selected: new Set(set === 'units' ? ids.slice(0, 3) : []), hover: 0, ghost: null, aim: null, showBars: true };
+  const nothing = { selected: new Set(set === 'units' ? ids.slice(0, 3) : []), hover: 0, ghost: null, aim: null, guide: [], showBars: true };
   let last = performance.now(), acc = 0, frames = 0;
   const frame = (now: number): void => {
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; acc += dt;

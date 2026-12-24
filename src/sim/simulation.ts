@@ -8,7 +8,8 @@ import { updateBuildings, updateUnits } from './behavior';
 import { removeDead, updateCorruption, updateDefenses, updateProjectiles, updateZones, upkeep } from './combat';
 import { execute, type Command, type Result } from './commands';
 import { FOG_INTERVAL } from './fog';
-import { createMode, MISSIONS, startInitialInfection, startSurvival, SURVIVAL_FACTIONS, updateMode, type MissionId } from './modes';
+import { createMode, startSurvival, SURVIVAL_FACTIONS, updateMode } from './modes';
+import { MISSIONS, startMission, type MissionId } from './missions';
 import { moveUnits, solvePaths } from './movement';
 import { parseSave, restoreDerived, stateFromSave, toSave } from './save';
 import type { Difficulty, GameState, Player, SimEvent } from './state';
@@ -17,7 +18,7 @@ import { World } from './world';
 export type GameConfig =
   | { mode: 'skirmish'; map: string; enemy: FactionId; difficulty: Difficulty; seed: number; player?: { faction?: FactionId; ai?: Difficulty } }
   | { mode: 'survival'; map: string; seed: number }
-  | { mode: 'campaign'; mission: MissionId; difficulty: Difficulty; seed: number };
+  | { mode: 'campaign'; mission: MissionId; difficulty: Difficulty; seed: number; /** Guided lessons, in missions that have them. */ training?: boolean };
 
 /** Longest stretch of simulation one rendered frame may run; beyond it the game slows instead of spiralling. */
 const MAX_CATCH_UP = 0.25;
@@ -47,7 +48,7 @@ export class Simulation {
     for (const p of players) if (!p.scripted) settle(w, p, map.starts[p.id]);
     w.nav.rebuild(); w.navDirty = false;
     if (c.mode === 'survival') startSurvival(w);
-    if (c.mode === 'campaign') startInitialInfection(w);
+    if (c.mode === 'campaign') { Object.assign(players[0], { cpu: mission!.startCpu, data: mission!.startData }); startMission(w, !!c.training && mission!.training); }
     w.nav.rebuild(); w.navDirty = false;
     w.spatial.rebuild(state.units.values());
     w.refreshFog();
@@ -90,7 +91,7 @@ export class Simulation {
     w.spatial.rebuild(w.state.units.values());
     if (w.tick % FOG_INTERVAL === 0) w.refreshFog();
     updateMode(w);
-    if (w.state.mode.outcome === 'playing') updateAi(w);
+    if (w.state.mode.outcome === 'playing' && !w.state.mode.flags.training) updateAi(w);
     if (w.navDirty) { w.nav.rebuild(); w.navDirty = false; }
     updateUnits(w);
     solvePaths(w);

@@ -2,7 +2,7 @@ import './ui/style.css';
 import { AudioDirector } from './audio/director';
 import type { FactionId } from './data/types';
 import { Assets } from './render/assets';
-import { MISSIONS } from './sim/modes';
+import { MISSIONS } from './sim/missions';
 import { type GameConfig, Simulation } from './sim/simulation';
 import { clock, el } from './ui/dom';
 import { Hud } from './ui/hud';
@@ -14,7 +14,7 @@ import { getMap } from './data/maps';
 import { TICK_RATE } from './data/balance';
 import { loadSettings, markMission, putSave, saveSettings, type SaveSlot } from './ui/storage';
 
-const SPEEDS = [0.5, 1, 1.5, 2, 3], AUTOSAVE = 60;
+const SPEEDS = [0.5, 1, 1.5, 2, 3], AUTOSAVE = 60, MENU_MUSIC = 0.42;
 const viewHost = document.getElementById('view')!, ui = document.getElementById('ui')!;
 const settings = loadSettings();
 
@@ -54,7 +54,7 @@ class App {
     if (this.audio) { const c = this.audio.ctx as AudioContext; if (c.state === 'suspended') void c.resume(); return; }
     if (this.unlocking) return;
     this.unlocking = true;
-    try { this.audio = await AudioDirector.unlock(this.demo || !this.session ? 'system_defense' : enemyOf(this.session.config), settings.volumes); } catch { /* No audio device: the game stays silent. */ }
+    try { this.audio = await AudioDirector.unlock(this.demo || !this.session ? 'system_defense' : enemyOf(this.session.config), settings.volumes); if (this.demo) this.audio.floor = MENU_MUSIC; } catch { /* No audio device: the game stays silent. */ }
     this.unlocking = false;
   }
 
@@ -76,7 +76,7 @@ class App {
     const s = this.open(c, sim);
     this.shot.until = 0;
     s.view.reveal = true; s.view.stage.span = 21;
-    this.audio?.score('system_defense');
+    this.audio?.score('system_defense', MENU_MUSIC);
     this.menus.main();
   }
 
@@ -88,7 +88,7 @@ class App {
     this.audio?.score(enemyOf(c));
   }
   private attach(s: Session): void {
-    const hud = (this.hud = new Hud(s, this.assets, { openMenu: () => this.menus.pause(), togglePause: () => this.togglePause(), changeSpeed: (d) => this.changeSpeed(d) }));
+    const hud = (this.hud = new Hud(s, this.assets, { edgeScroll: () => settings.edgeScroll, openMenu: () => this.menus.pause(), togglePause: () => this.togglePause(), changeSpeed: (d) => this.changeSpeed(d) }));
     ui.prepend(hud.root);
     s.onNotice = (t) => hud.say(t);
     s.onEvents = (e) => { hud.handle(e); for (const x of e) if (x.type === 'outcome' && x.outcome !== 'playing') this.finish(x.outcome === 'victory'); };

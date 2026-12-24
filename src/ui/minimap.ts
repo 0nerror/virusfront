@@ -1,4 +1,5 @@
 import { FACTIONS } from '../data/factions';
+import { memorySectors } from '../sim/missions';
 import { ME, type Session } from './session';
 
 /** A diamond aligned with the camera: up on the map is up on the screen. */
@@ -68,6 +69,13 @@ export class Minimap {
     for (const m of Object.values(w.state.players[ME].memory)) { const b = w.state.buildings.get(m.id); if (!b || !w.canSee(ME, b)) { c.globalAlpha = 0.6; dot(m.x, m.z, m.size / 2, color(m.owner)); c.globalAlpha = 1; } }
     for (const b of w.state.buildings.values()) if (w.canSee(ME, b)) dot(b.x, b.z, b.size / 2 + 0.2, color(b.owner));
     for (const u of w.state.units.values()) if (w.canSee(ME, u)) { const a = w.apparent(ME, u); dot(u.x, u.z, 0.95, a.owner === ME ? (this.s.selected.includes(u.id) ? '#ffffff' : '#8fe6ff') : color(a.owner)); }
+    for (const q of memorySectors(w)) {
+      c.strokeStyle = q.owner < 0 ? '#dfeaf0' : color(q.owner); c.lineWidth = 1.1; c.beginPath(); c.arc(q.x, q.z, q.r - 1, 0, 7); c.stroke();
+      if (q.owner >= 0) { c.globalAlpha = 0.28; c.fillStyle = color(q.owner); c.fill(); c.globalAlpha = 1; }
+    }
+    const beat = (performance.now() % 1100) / 1100;
+    for (const g of this.s.guide.slice(0, 8)) { c.strokeStyle = '#ffb347'; c.lineWidth = 1; c.globalAlpha = 1 - beat * 0.8; c.beginPath(); c.arc(g.x, g.z, 2 + beat * 5, 0, 7); c.stroke(); }
+    c.globalAlpha = 1;
     c.strokeStyle = '#2f87ad'; c.lineWidth = 1 / k; c.strokeRect(0, 0, S, S);
     // Camera outline: the screen corners projected onto the board.
     const st = this.s.view.stage, r = st.canvas.getBoundingClientRect();

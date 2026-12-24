@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TICK_RATE } from '../src/data/balance';
-import { NEST_TAG, waveBudget } from '../src/sim/modes';
+import { NEST_TAG } from '../src/sim/missions';
+import { waveBudget } from '../src/sim/modes';
 import { SAVE_VERSION } from '../src/sim/save';
 import { Simulation } from '../src/sim/simulation';
 import { core, give, mine, put, quiet, run, spawn } from './helpers';

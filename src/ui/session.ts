@@ -32,6 +32,10 @@ export class Session {
   speed = 1;
   lastAlert: { x: number; z: number } | null = null;
   buildMenu = false;
+  /** Places to mark on the board and the minimap: lesson targets and mission goals. */
+  guide: { x: number; z: number; r: number }[] = [];
+  /** How often a control group has been recalled. */
+  recalls = 0;
   onEvents: (e: SimEvent[]) => void = () => {};
   onNotice: (text: string) => void = () => {};
   private ghost: Ghost | null = null;
@@ -77,7 +81,7 @@ export class Session {
       const a = m.type === 'ability' ? ABILITIES[m.ability] : null, from = a ? sel.find((u) => UNITS[u.def].ability === a.id) : undefined;
       aim = { ...this.cursor, radius: a ? a.radius : BUILDINGS.threat_intelligence_hub.scan!.radius, range: a?.range ?? 0, from: from ? { x: from.x, z: from.z } : null };
     } else if (this.cursorOnBoard && (m.type === 'attack' || m.type === 'move' || m.type === 'rally' || m.type === 'repair')) aim = { ...this.cursor, radius: 0, range: 0, from: null };
-    v.render(alpha, dt, { selected: new Set(this.selected), hover: this.hover, ghost: this.cursorOnBoard ? this.ghost : null, aim, showBars: this.settings.healthBars }, this.paused);
+    v.render(alpha, dt, { selected: new Set(this.selected), hover: this.hover, ghost: this.cursorOnBoard ? this.ghost : null, aim, guide: this.guide, showBars: this.settings.healthBars }, this.paused);
   }
   private lastAlpha = 0;
 
@@ -230,6 +234,7 @@ export class Session {
     if (how === 'add') { this.groups[n] = [...new Set([...this.groups[n], ...own])]; this.cue('click'); return; }
     const g = this.groups[n];
     if (!g.length) return;
+    this.recalls++;
     const again = g.length === this.selected.length && g.every((id) => this.selected.includes(id));
     if (again) this.center(g); else this.select([...g]);
   }

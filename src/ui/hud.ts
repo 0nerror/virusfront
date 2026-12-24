@@ -10,7 +10,9 @@ import { buildProblem, researchProblem, trainProblem, upgradeProblem } from '../
 import type { SimEvent, Unit } from '../sim/state';
 import { clock, el, image, text, toggle } from './dom';
 import { Minimap } from './minimap';
+import { memorySectors, MISSIONS, type MissionId, objectiveSites } from '../sim/missions';
 import { ME, type Session } from './session';
+import { Tutorial } from './tutorial';
 
 interface Cmd {
   key: string; label: string; short?: string; icon: string; tip: string;
@@ -35,7 +37,7 @@ const SHORT: Record<string, string> = {
 const ARMOR = { light: 'Light', medium: 'Medium', heavy: 'Heavy', air: 'Air', structure: 'Structure' };
 export const nameOf = (id: DefId): string => (id in UNITS ? UNITS[id as UnitId].name : id in BUILDINGS ? BUILDINGS[id as BuildingId].name : id === 'processor_node' ? 'Processor Node' : 'Memory Bank');
 
-export interface HudHost { openMenu(): void; togglePause(): void; changeSpeed(by: number): void }
+export interface HudHost { edgeScroll(): boolean; openMenu(): void; togglePause(): void; changeSpeed(by: number): void }
 
 export class Hud {
   readonly root = el('div', { class: 'hud' });
@@ -47,6 +49,7 @@ export class Hud {
   private readonly pauseBtn: HTMLButtonElement;
   private readonly idle: HTMLButtonElement; private readonly idleN = el('b');
   private readonly goals = el('ul'); private readonly goalsBox: HTMLElement;
+  private readonly heap = el('div', { class: 'heap' }); private readonly tutorial: Tutorial | null;
   private readonly log = el('div', { class: 'log', attrs: { 'aria-live': 'polite' } });
   private readonly comms = el('div', { class: 'comms panel' }); private readonly commsText = el('p');
   private readonly notice = el('div', { class: 'notice', attrs: { role: 'status' } });
@@ -74,7 +77,8 @@ export class Hud {
       el('div', { class: 'resources panel' }, res('cpu', 'CPU: mined from processor nodes', this.cpu, this.cpuRate), res('data', 'DATA: mined from memory banks', this.data, this.dataRate), res('bandwidth', 'Bandwidth: army size. Network Relays raise the limit.', this.bw)),
       el('div', { class: 'clock panel' }, this.time, this.status),
       el('div', { class: 'system panel' }, small('−', 'Slower (-)', () => host.changeSpeed(-1)), this.speed, small('+', 'Faster (+)', () => host.changeSpeed(1)), this.pauseBtn, small('Menu', 'Menu (Esc)', () => host.openMenu())));
-    this.goalsBox = el('section', { class: 'goals panel' }, el('h3', { text: 'Objectives' }), this.goals);
+    this.goalsBox = el('section', { class: 'goals panel' }, el('h3', { text: 'Objectives' }), this.goals, this.heap);
+    this.tutorial = s.world.state.mode.flags.training ? new Tutorial(s, () => host.edgeScroll()) : null;
     this.comms.append(el('img', { attrs: { src: assets.portrait('port_scanner'), alt: '' } }), el('div', {}, el('h3', { text: 'Kernel log' }), this.commsText));
     this.idle = el('button', { class: 'idle', title: 'Select an idle Data Miner (I)', on: { click: () => s.nextIdleWorker() } }, el('img', { attrs: { src: assets.portrait('data_miner'), alt: 'Idle miners' } }), this.idleN);
     for (let i = 0; i < SLOTS; i++) {
@@ -83,7 +87,7 @@ export class Hud {
       this.slots.push({ btn, img, key, label, cool });
       this.card.append(btn);
     }
-    this.root.append(top, el('div', { class: 'left' }, this.goalsBox), this.comms, this.notice, this.aimHelp,
+    this.root.append(top, el('div', { class: 'left' }, this.goalsBox, ...(this.tutorial ? [this.tutorial.root] : [])), this.comms, this.notice, this.aimHelp,
       el('div', { class: 'map-dock' }, this.log, el('div', { class: 'map-box panel' }, this.minimap.canvas, this.idle)),
       el('div', { class: 'center-dock' }, this.groups, this.info), el('div', { class: 'card-dock' }, this.tip, this.card));
   }
@@ -107,6 +111,7 @@ export class Hud {
       case 'researched': if (e.owner === ME) this.addLog(`${TECHS[e.tech].name} complete`, 'good'); break;
       case 'depleted': if (w.fog[ME].explored[w.cellAt(e.x, e.z)]) this.addLog('A resource node is empty', 'warn', e); break;
       case 'objective': { const o = w.state.mode.objectives.find((x) => x.id === e.id); if (o && e.done) this.addLog(`Done: ${o.text}`, 'good'); break; }
+      case 'sector': this.addLog(e.owner === ME ? `${e.name} captured` : e.was === ME ? `${e.name} lost` : e.owner >= 0 ? `${e.name} taken by ${FACTIONS[w.state.players[e.owner].faction].name}` : `${e.name} is open`, e.owner === ME ? 'good' : e.was === ME || e.owner >= 0 ? 'bad' : 'warn', e); if (e.was === ME || e.owner > 0) { this.s.lastAlert = { x: e.x, z: e.z }; this.minimap.ping(e.x, e.z); } break;
       case 'wave': this.addLog(`Wave ${e.wave} has breached the board`, 'bad'); break;
       default: break;
     }
@@ -207,6 +212,7 @@ export class Hud {
   refresh(force = false): void {
     const now = performance.now(), s = this.s, w = s.world;
     if (now > this.noticeUntil) toggle(this.notice, 'on', false);
+    if (this.tutorial?.active) this.tutorial.update(this.root); else { this.tutorial?.update(this.root); s.guide = objectiveSites(w); }
     if (now - this.lastMap > 120) { this.lastMap = now; this.minimap.draw(); }
     if (!force && now - this.lastRefresh < 110) return;
     this.lastRefresh = now;
@@ -216,7 +222,7 @@ export class Hud {
     this.income(p.stats.cpuMined, p.stats.dataMined);
     const m = w.state.mode;
     text(this.time, clock(w.tick / TICK_RATE));
-    text(this.status, m.id === 'survival' ? `Wave ${m.wave} · next in ${clock(Math.max(0, m.nextWave - w.tick) / TICK_RATE)}` : m.id === 'campaign' ? 'Initial Infection' : w.map.name);
+    text(this.status, m.id === 'survival' ? `Wave ${m.wave} · next in ${clock(Math.max(0, m.nextWave - w.tick) / TICK_RATE)}` : m.id === 'campaign' ? MISSIONS[m.mission as MissionId].name : w.map.name);
     text(this.speed, `${s.speed}×`); text(this.pauseBtn, s.paused ? 'Resume' : 'Pause');
     const idle = s.idleWorkers().length;
     text(this.idleN, String(idle)); toggle(this.idle, 'on', idle > 0);
@@ -253,6 +259,24 @@ export class Hud {
     while (this.goals.children.length < list.length) this.goals.append(el('li'));
     while (this.goals.children.length > list.length) this.goals.lastElementChild!.remove();
     list.forEach((o, i) => { const li = this.goals.children[i] as HTMLElement; text(li, o.goal > 1 && !o.done ? `${o.text} (${Math.floor(o.progress)}/${o.goal})` : o.text); toggle(li, 'done', o.done); });
+    this.drawHeap();
+  }
+  /** Memory Wars: who holds each sector, and how far each side has got. */
+  private drawHeap(): void {
+    const w = this.s.world, sectors = memorySectors(w), f = w.state.mode.flags;
+    toggle(this.heap, 'on', sectors.length > 0);
+    if (!sectors.length) return;
+    if (!this.heap.childElementCount) {
+      const meter = (label: string, cls: string): HTMLElement => el('div', { class: `meter ${cls}` }, el('span', { text: label }), el('b'), el('div', { class: 'bar' }, el('i')));
+      this.heap.append(el('div', { class: 'sectors' }, ...sectors.map((q) => el('button', { title: `Look at the ${q.name.toLowerCase()}`, on: { click: () => this.s.lookAt(q.x, q.z) } }, el('i'), el('span', { text: q.name.replace(' sector', '') })))), meter('Restored', 'ours'), meter('Overwritten', 'theirs'));
+    }
+    sectors.forEach((q, i) => {
+      const b = this.heap.children[0].children[i] as HTMLElement;
+      b.className = q.owner === ME ? 'ours' : q.owner >= 0 ? 'theirs' : '';
+      (b.firstElementChild as HTMLElement).style.cssText = `width:${Math.abs(q.hold) * 100}%;background:${q.hold > 0 ? 'var(--cyan)' : 'var(--violet)'}`;
+      b.setAttribute('aria-label', `${q.name}: ${q.owner === ME ? 'ours' : q.owner >= 0 ? 'enemy' : 'open'}`);
+    });
+    [f.restore, f.overwrite].forEach((v, i) => { const m = this.heap.children[i + 1]; text(m.children[1] as HTMLElement, `${Math.floor(v)}%`); (m.querySelector('i') as HTMLElement).style.width = `${v}%`; });
   }
   private drawGroups(): void {
     const s = this.s;
@@ -318,7 +342,7 @@ export class Hud {
           if (w.concealed(c)) st.push('Cloaked');
           if (c.cargo > 0) st.push(`Carrying ${Math.floor(c.cargo)} ${c.cargoType.toUpperCase()}`);
           const a = Object.entries(c.adapt).filter(([, v]) => (v ?? 0) > 0.05); if (a.length) st.push(`Resists ${a.map(([k, v]) => `${k} ${Math.round(v! * 100)}%`).join(', ')}`);
-        } else { if (c.lockedUntil > t) st.push(`Locked ${Math.ceil((c.lockedUntil - t) / TICK_RATE)}s`); if (c.built && w.encryptionCover(c)) st.push('Encrypted'); if (!c.built && !c.builders && mine) st.push('Needs a Data Miner'); if (c.level > 1) st.push('Upgraded'); }
+        } else { if (c.lockedUntil > t) st.push(`Locked ${Math.ceil((c.lockedUntil - t) / TICK_RATE)}s`); if (c.built && w.encryptionCover(c)) st.push('Encrypted'); if (!c.built && !c.builders && mine) st.push('Needs a Data Miner'); if (c.level > 1) st.push('Upgraded'); if (w.state.mode.flags.masked === c.id) st.push('Masked: cannot be harmed until the heap is restored'); }
       } else st.push('Mining');
       if (!mine && look.owner >= 0 && look.owner !== ME) st.unshift(FACTIONS[w.state.players[look.owner].faction].name);
       text(state, st.filter(Boolean).join(' · '));

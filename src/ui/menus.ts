@@ -3,7 +3,7 @@ import { TICK_RATE } from '../data/balance';
 import { getMap } from '../data/maps';
 import type { FactionId } from '../data/types';
 import type { Assets } from '../render/assets';
-import { MISSIONS } from '../sim/modes';
+import { MISSION_IDS, MISSIONS, type MissionId } from '../sim/missions';
 import type { GameConfig } from '../sim/simulation';
 import type { Difficulty, GameState } from '../sim/state';
 import { clock, el } from './dom';
@@ -20,7 +20,7 @@ export interface MenuHost {
   click(): void;
   inGame(): boolean;
 }
-const MAPS = ['motherboard_basin', 'cache_corridor'];
+const MAPS = ['motherboard_basin', 'cache_corridor', 'heap_exchange'];
 const ENEMIES: FactionId[] = ['virulence', 'lockdown', 'phantom', 'zero_day'];
 const newSeed = (): number => Math.floor(Math.random() * 2 ** 31);
 
@@ -71,18 +71,19 @@ export class Menus {
     }
     return el('section', {}, el('h3', { text: label }), row);
   }
-  private difficulty(set: (d: Difficulty) => void): HTMLElement {
-    return this.choice<Difficulty>('Difficulty', [{ value: 'easy', label: 'Easy', detail: 'Slow, small attacks' }, { value: 'normal', label: 'Normal', detail: 'Scouts, expands, counters' }, { value: 'hard', label: 'Hard', detail: 'Fast economy, constant pressure' }], 'normal', set);
+  private difficulty(set: (d: Difficulty) => void, initial: Difficulty = 'normal'): HTMLElement {
+    return this.choice<Difficulty>('Difficulty', [{ value: 'easy', label: 'Easy', detail: 'Slow, small attacks' }, { value: 'normal', label: 'Normal', detail: 'Scouts, expands, counters' }, { value: 'hard', label: 'Hard', detail: 'Fast economy, constant pressure' }], initial, set);
   }
 
-  campaign(): void {
-    let difficulty: Difficulty = 'normal';
-    const m = MISSIONS.initial_infection, done = missionsDone().includes('initial_infection'), home = (): void => this.main();
-    this.show('brief', home, this.title(m.name, `Arc I · ${getMap(m.map).name}${done ? ' · Completed' : ''}`),
-      el('div', { class: 'briefing' }, el('img', { attrs: { src: this.assets.portrait(FACTIONS[m.enemy].core), alt: FACTIONS[m.enemy].name } }), el('div', {}, el('p', { text: m.briefing }),
-        el('ul', {}, el('li', { text: 'Teaches mining, building, training and scouting as you go.' }), el('li', { text: 'Primary goal: destroy the Infection Core.' }), el('li', { text: 'You lose if your last Command Kernel falls and you cannot rebuild it.' })))),
-      this.difficulty((d) => { difficulty = d; }),
-      el('footer', {}, this.button('Back', home), this.button('Start mission', () => this.host.start({ mode: 'campaign', mission: 'initial_infection', difficulty, seed: newSeed() }), 'primary')));
+  campaign(pick?: MissionId): void {
+    const done = missionsDone(), id = pick ?? MISSION_IDS.find((k) => !done.includes(k)) ?? MISSION_IDS[0], m = MISSIONS[id], home = (): void => this.main(), won = done.includes(id);
+    let difficulty: Difficulty = won || !m.training ? 'normal' : 'easy', training = m.training && !won;
+    this.show('brief', home, this.title(m.name, `Arc ${['I', 'II', 'III', 'IV'][m.arc - 1]} · ${getMap(m.map).name}${won ? ' · Completed' : ''}`),
+      this.choice<MissionId>('Mission', MISSION_IDS.map((k) => ({ value: k, label: MISSIONS[k].name, detail: done.includes(k) ? 'Completed' : MISSIONS[k].training ? 'Start here if you are new' : `Against ${FACTIONS[MISSIONS[k].enemy].name}` })), id, (k) => { if (k !== id) { this.campaign(k); this.root.querySelector<HTMLElement>('[aria-checked="true"]')?.focus(); } }),
+      el('div', { class: 'briefing' }, el('img', { attrs: { src: this.assets.portrait(FACTIONS[m.enemy].core), alt: FACTIONS[m.enemy].name } }), el('div', {}, el('p', { text: m.briefing }), el('ul', {}, ...m.points.map((t) => el('li', { text: t }))))),
+      ...(m.training ? [this.choice<'on' | 'off'>('Guided training', [{ value: 'on', label: 'Teach me', detail: 'Camera, selecting, moving, building and fighting, step by step' }, { value: 'off', label: 'Skip training', detail: 'I have played strategy games before' }], training ? 'on' : 'off', (v) => { training = v === 'on'; })] : []),
+      this.difficulty((d) => { difficulty = d; }, difficulty),
+      el('footer', {}, this.button('Back', home), this.button('Start mission', () => this.host.start({ mode: 'campaign', mission: id, difficulty, seed: newSeed(), training }), 'primary')));
   }
   skirmish(): void {
     let enemy: FactionId = 'virulence', map = MAPS[0], difficulty: Difficulty = 'normal';
@@ -147,10 +148,11 @@ export class Menus {
 
   end(state: GameState): void {
     const won = state.mode.outcome === 'victory', p = state.players[0].stats, m = state.mode;
+    const next = won && m.id === 'campaign' ? MISSION_IDS[MISSION_IDS.indexOf(m.mission as MissionId) + 1] : undefined;
     const row = (k: string, v: number | string): Node[] => [el('dt', { text: k }), el('dd', { text: String(v) })];
-    const sub = m.id === 'survival' ? `The kernel held for ${m.wave} waves.` : won ? 'The board is clean.' : 'The last kernel has gone dark.';
+    const sub = m.id === 'survival' ? `The kernel held for ${m.wave} waves.` : won ? 'The board is clean.' : m.flags.overwrite >= 100 ? 'Phantom has overwritten the heap.' : 'The last kernel has gone dark.';
     this.show(won ? 'pause victory' : 'pause defeat', null, this.title(m.id === 'survival' ? 'Kernel lost' : won ? 'Victory' : 'Defeat', sub),
       el('dl', { class: 'score' }, ...row('Time', clock(m.endedAt / TICK_RATE)), ...row('CPU mined', Math.floor(p.cpuMined)), ...row('DATA mined', Math.floor(p.dataMined)), ...row('Units trained', p.unitsBuilt), ...row('Units lost', p.unitsLost), ...row('Enemies destroyed', p.kills), ...row('Structures built', p.buildingsBuilt), ...row('Structures lost', p.buildingsLost), ...row('Structures razed', p.buildingsRazed)),
-      el('footer', {}, this.button('Main menu', () => this.host.quit()), this.button('Play again', () => this.host.restart(), 'primary')));
+      el('footer', {}, this.button('Main menu', () => this.host.quit()), this.button('Play again', () => this.host.restart(), next ? '' : 'primary'), ...(next ? [this.button('Next mission', () => { this.host.quit(); this.campaign(next); }, 'primary')] : [])));
   }
 }

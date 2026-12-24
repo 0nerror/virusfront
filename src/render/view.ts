@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BUILDINGS } from '../data/buildings';
+import { memorySectors } from '../sim/missions';
 import { FACTIONS } from '../data/factions';
 import type { BuildingId, DefId, UnitId } from '../data/types';
 import { UNITS } from '../data/units';
@@ -32,7 +33,7 @@ const TEAM = Object.fromEntries(Object.values(FACTIONS).map((f) => [f.id, new TH
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 export interface Ghost { def: BuildingId; cx: number; cz: number; ok: boolean }
-export interface Highlight { selected: ReadonlySet<EntityId>; hover: EntityId; ghost: Ghost | null; aim: { x: number; z: number; radius: number; range: number; from: { x: number; z: number } | null } | null; showBars: boolean }
+export interface Highlight { selected: ReadonlySet<EntityId>; hover: EntityId; ghost: Ghost | null; aim: { x: number; z: number; radius: number; range: number; from: { x: number; z: number } | null } | null; guide: readonly { x: number; z: number; r: number }[]; showBars: boolean }
 
 /** Draws a World as one player sees it. Reads the simulation, never writes it. */
 export class GameView {
@@ -236,6 +237,18 @@ export class GameView {
     let n = 0;
     for (const p of this.pings) { p.age += dt; if (p.age > 0.6) continue; this.pings[n++] = p; const k = p.age / 0.6; this.fx.marker(2, p.x, this.terrain.heightAt(p.x, p.z), p.z, 1.1 * (1 - k * 0.65), p.color, 1 - k, p.age * 3); }
     this.pings.length = n;
+    for (const s of memorySectors(w)) {
+      const y = this.terrain.heightAt(s.x, s.z), c = s.owner < 0 ? WHITE : s.owner === me ? BLUE : TEAM[w.state.players[s.owner].faction], gain = s.hold > 0 ? BLUE : TEAM[w.state.players[1].faction];
+      this.fx.marker(4, s.x, y, s.z, s.r, c, s.owner < 0 ? 0.55 : 0.95);
+      if (s.owner >= 0) this.fx.sprite('scanner_sweep', s.x, y + 0.06, s.z, s.r * 2, this.time * 0.6, 0, true, 0.4, c);
+      // The inner ring grows to meet the outer one as a side takes hold.
+      if (Math.abs(s.hold) > 0.02 && Math.abs(s.hold) < 1) this.fx.marker(4, s.x, y, s.z, s.r * Math.abs(s.hold), gain, 0.8);
+    }
+    for (const g of h.guide) {
+      const y = this.terrain.heightAt(g.x, g.z), beat = (this.time * 0.9) % 1;
+      this.fx.marker(2, g.x, y, g.z, g.r * 1.15, AMBER, 0.95, this.time);
+      this.fx.marker(1, g.x, y, g.z, g.r * (1.15 + beat * 0.9), AMBER, 0.8 * (1 - beat));
+    }
     if (h.ghost) {
       const g = h.ghost, size = BUILDINGS[g.def].size, x = g.cx + size / 2, z = g.cz + size / 2, y = this.terrain.heightAt(x, z);
       this.put(g.def, { x, y, z, facing: 0 }, g.ok ? GREEN : RED, 1, 0.05, 1000, 0.6, 0);

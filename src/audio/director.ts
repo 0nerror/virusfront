@@ -12,12 +12,17 @@ const ABILITY_CUE: Record<AbilityId, CueId> = {
   sandbox_field: 'contain', purge: 'rail', sinkhole: 'shield', infest: 'infest', encrypt: 'locked', sabotage: 'locked', shroud: 'cloak', stomp: 'hit_heavy', phase_dash: 'thrust',
 };
 
+/** Music intensity while nothing is happening: a steady groove rather than silence. */
+const CALM = 0.28;
+
 /** Turns simulation events into positioned sound and steers the music. Create it from a user gesture. */
 export class AudioDirector {
   readonly mixer: Mixer;
   readonly sfx: Sfx;
   music: Music;
   private heat = 0;
+  /** Quietest the arrangement gets. The menu raises it so the theme plays out in full. */
+  floor = CALM;
 
   constructor(readonly ctx: BaseAudioContext, enemy: FactionId = 'system_defense', volumes: Volumes = DEFAULT_VOLUMES) {
     this.mixer = new Mixer(ctx, volumes);
@@ -35,12 +40,12 @@ export class AudioDirector {
   }
 
   /** Starts the score over in the given enemy's mode. */
-  score(enemy: FactionId): void { this.music.stop(); this.heat = 0; this.music = new Music(this.mixer, enemy); this.music.start(); }
+  score(enemy: FactionId, floor = CALM): void { this.music.stop(); this.heat = 0; this.floor = floor; this.music = new Music(this.mixer, enemy); this.music.start(); }
 
   /** Call every frame. */
   update(seconds: number, lookAhead = 0.25): void {
     this.heat = Math.max(0, this.heat - seconds * 0.055);
-    this.music.intensity = 0.08 + 0.92 * Math.min(1, this.heat);
+    this.music.intensity = this.floor + (1 - this.floor) * Math.min(1, this.heat);
     this.music.schedule(this.ctx.currentTime + lookAhead);
   }
 
@@ -87,6 +92,7 @@ export class AudioDirector {
       case 'message': if (e.tone === 'warning') this.sfx.play('notice'); break;
       case 'objective': if (e.done) this.sfx.play('objective'); break;
       case 'wave': this.sfx.play('wave'); this.heat = Math.min(1.25, this.heat + 0.35); break;
+      case 'sector': this.sfx.play(e.owner === l.player ? 'complete' : e.was === l.player ? 'alert' : 'notice'); this.heat = Math.min(1.25, this.heat + 0.15); break;
       case 'outcome': this.music.stop(); if (e.outcome !== 'playing') this.sfx.play(e.outcome); break;
       case 'locked': case 'depleted': break;
     }

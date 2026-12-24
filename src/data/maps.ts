@@ -209,9 +209,48 @@ function cacheCorridor(): GameMap {
   });
 }
 
+/** Three memory rooms along the line between the bases. Each side reaches one over open ground and one over a bridge. */
+function heapExchange(): GameMap {
+  const S = 88, b = new MapBuilder(S);
+  b.canal(36, 60, 4, 26);
+  b.bridge(36, 68, 4, 7);
+  b.plateau(34, 34, 20, 20, 1);
+  b.ramp(31, 39, 4, 9, 'x', 0, 1);
+  b.ramp(39, 31, 9, 4, 'z', 0, 1);
+  b.zone(4, 58, 26, 26, 'security_tile');
+  b.prop('server_rack', 2, 56, 9, 2); b.prop('server_rack', 20, 56, 12, 2);
+  b.prop('server_rack', 30, 58, 2, 8); b.prop('server_rack', 30, 77, 2, 9);
+  // West sector room (the east one is its mirror image).
+  b.zone(16, 16, 12, 12, 'security_tile');
+  b.prop('server_rack', 14, 28, 5, 2); b.prop('server_rack', 28, 14, 2, 5);
+  b.prop('capacitor', 13, 13, 3, 3); b.prop('data_conduit', 24, 30, 8, 2);
+  b.prop('cooling_fan', 8, 32, 4, 4); b.prop('capacitor', 24, 44, 3, 3); b.prop('data_conduit', 34, 24, 2, 6);
+  b.road(11, 32, 9, 24); b.road(20, 40, 11, 5); b.road(32, 69, 4, 5); b.road(40, 69, 16, 5);
+  b.mineralLine(16, 72, -1, 1);
+  b.node('processor_node', 4, 40); b.node('processor_node', 4, 43); b.node('processor_node', 4, 46); b.node('memory_bank', 5, 49);
+  b.node('processor_node', 8, 5); b.node('processor_node', 11, 4); b.node('processor_node', 5, 8); b.node('memory_bank', 4, 11); b.node('memory_bank', 14, 4);
+  b.node('memory_bank', 21, 21);
+  b.nodes.push({ type: 'memory_bank', cx: 43, cz: 43 });
+  return b.build({
+    id: 'heap_exchange', name: 'Heap Exchange',
+    description: 'Three memory rooms on the line between the bases, each reached a different way: open ground, ramps or a bridge.',
+    starts: [{ x: 16.5, z: 71.5 }, { x: S - 16.5, z: S - 71.5 }],
+    expansions: [
+      { x: 13.5, z: 43.5, name: 'West Row' }, { x: S - 13.5, z: S - 43.5, name: 'East Row' },
+      { x: 9.5, z: 24.5, name: 'West Heap' }, { x: S - 9.5, z: S - 24.5, name: 'East Heap' },
+    ],
+    lanes: [
+      { name: 'Central Heap', points: [{ x: 26, z: 50 }, { x: 44, z: 48 }, { x: 62, z: 38 }] },
+      { name: 'West Heap', points: [{ x: 15, z: 48 }, { x: 22, z: 25 }, { x: 46, z: 20 }] },
+      { name: 'East Heap', points: [{ x: 42, z: 71 }, { x: 66, z: 63 }, { x: 73, z: 40 }] },
+    ],
+  });
+}
+
 const builders: Record<string, () => GameMap> = {
   motherboard_basin: motherboardBasin,
   cache_corridor: cacheCorridor,
+  heap_exchange: heapExchange,
 };
 const cache = new Map<string, GameMap>();
 

@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { TICK_RATE } from '../src/data/balance';
+import { LESSONS, type LessonId, memorySectors, objectiveSites, practiceTarget } from '../src/sim/missions';
+import { Simulation } from '../src/sim/simulation';
+import type { Difficulty } from '../src/sim/state';
+import { core, mine, run, spawn } from './helpers';
+
+describe('guided training', () => {
+  const start = (training = true) => Simulation.create({ mode: 'campaign', mission: 'initial_infection', difficulty: 'hard', seed: 4, training });
+  const reach = (sim: Simulation, id: LessonId) => { sim.issue(0, { type: 'training', lesson: LESSONS.indexOf(id) }); run(sim, 1); };
+
+  it('keeps the enemy asleep however long the lessons take', () => {
+    const sim = start(), w = sim.world;
+    run(sim, 900);
+    expect(w.ownedBuildings(1, 'packet_factory')).toHaveLength(0);
+    expect(w.state.mode.flags.probe).toBeUndefined();
+    expect(core(sim).hp).toBe(core(sim).maxHp);
+  });
+  it('sets up a target, an attack and damage to repair when those steps begin', () => {
+    const sim = start(), w = sim.world;
+    run(sim, 5); reach(sim, 'target');
+    const t = practiceTarget(w)!;
+    expect(w.canTarget(0, t)).toBe(true);
+    const squad = Array.from({ length: 3 }, (_, i) => spawn(sim, 'spam_blocker', 0, 14 + i, 60));
+    expect(sim.issue(0, { type: 'attack', units: squad.map((u) => u.id), target: t.id }).ok).toBe(true);
+    run(sim, 40); expect(practiceTarget(w)).toBeUndefined();
+    reach(sim, 'defend'); expect(mine(sim, 'worm_runner', 1).filter((u) => u.tag === 'probe')).toHaveLength(3);
+    run(sim, 60); expect(w.cores(0)).toHaveLength(1);
+    for (const b of w.ownedBuildings(0)) b.hp = b.maxHp;
+    reach(sim, 'repair'); expect(w.ownedBuildings(0).some((b) => b.hp < b.maxHp)).toBe(true);
+  });
+  it('hands over to a normal mission, with no head start for the enemy', () => {
+    const sim = start(), w = sim.world;
+    run(sim, 600);
+    expect(sim.issue(0, { type: 'training', lesson: -1 }).ok).toBe(true); run(sim, 1);
+    expect(w.state.mode.flags.training).toBe(0);
+    expect(w.state.players[1].cpu).toBeLessThanOrEqual(300);
+    expect(sim.issue(0, { type: 'training', lesson: 3 }).ok).toBe(false);
+    run(sim, 70); expect(w.state.mode.flags.probe).toBe(1);
+    run(sim, 60); expect(w.ownedBuildings(1).length).toBeGreaterThan(3);
+  });
+  it('remembers the step in a save and is absent when declined', () => {
+    const sim = start(); run(sim, 2); reach(sim, 'factory');
+    expect(LESSONS[Simulation.load(sim.save()).world.state.mode.flags.lesson]).toBe('factory');
+    expect(start(false).issue(0, { type: 'training', lesson: 1 }).ok).toBe(false);
+  });
+});
+
+describe('campaign: Memory Wars', () => {
+  const start = (difficulty: Difficulty = 'easy') => {
+    const sim = Simulation.create({ mode: 'campaign', mission: 'memory_wars', difficulty, seed: 5 });
+    return { sim, w: sim.world, m: sim.world.state.mode, f: sim.world.state.mode.flags };
+  };
+  /** Puts fighters on a sector. They hold position so nothing wanders off. */
+  const garrison = (sim: Simulation, i: number, owner: number, n = 2) => { const s = memorySectors(sim.world)[i]; return Array.from({ length: n }, (_, k) => { const u = spawn(sim, owner ? 'rootkit_stalker' : 'spam_blocker', owner, s.x + 2 + k, s.z + 2); u.tag = 'test'; u.orders = [{ type: 'hold' }]; return u; }); };
+  const owners = (sim: Simulation) => memorySectors(sim.world).map((s) => s.owner);
+
+  it('starts with a working base and unclaimed sectors on open ground', () => {
+    const { sim, w, m } = start();
+    expect(w.ownedBuildings(0).map((b) => b.def).sort()).toEqual(['command_kernel', 'network_relay', 'packet_factory']);
+    expect(owners(sim)).toEqual([-1, -1, -1]);
+    expect(m.objectives.filter((o) => !o.hidden).map((o) => o.id)).toEqual(['data']);
+  });
+  it('captures with fighters, not miners, and not while contested', () => {
+    const { sim, w } = start(); w.state.ai.length = 0;
+    const s = memorySectors(w)[0]; spawn(sim, 'data_miner', 0, s.x + 3, s.z);
+    run(sim, 15); expect(owners(sim)[0]).toBe(-1);
+    const us = garrison(sim, 0, 0); run(sim, 5); const half = memorySectors(w)[0].hold; expect(half).toBeGreaterThan(0.3);
+    for (const u of us) { u.x = s.x + 5; u.z = s.z; }
+    const foe = spawn(sim, 'worm_runner', 1, s.x - 5, s.z); foe.orders = [{ type: 'hold' }]; foe.hp = foe.maxHp = 1e6;
+    run(sim, 6); expect(memorySectors(w)[0].hold).toBeCloseTo(half, 1);
+    foe.hp = 0; const ev = run(sim, 9);
+    expect(owners(sim)[0]).toBe(0);
+    expect(ev.some((e) => e.type === 'sector' && e.owner === 0)).toBe(true);
+  });
+  it('restores the heap with two sectors, then reveals and ends at the Gateway', () => {
+    const { sim, w, m, f } = start(); w.state.ai.length = 0;
+    garrison(sim, 0, 0); run(sim, 12); const one = f.restore; run(sim, 10); expect(f.restore).toBe(one);
+    garrison(sim, 1, 0); core(sim, 1).hp = 100; core(sim, 1).lastHit = w.tick;
+    const gun = spawn(sim, 'rootkit_hunter', 0, core(sim, 1).x - 5, core(sim, 1).z); gun.hp = gun.maxHp = 1e6; sim.issue(0, { type: 'attack', units: [gun.id], target: core(sim, 1).id });
+    run(sim, 40); expect(core(sim, 1).hp).toBeGreaterThanOrEqual(100); expect(f.told).toBe(1); gun.hp = 0;
+    run(sim, 400, () => f.restore >= 100);
+    expect(f.restore).toBe(100); run(sim, 1);
+    // No DATA was mined and no sniffer trained; the mission must still point the way.
+    expect(m.objectives.filter((o) => !o.done && !o.hidden).map((o) => o.id)).toEqual(['gateway']);
+    expect(f.masked).toBe(0);
+    expect(objectiveSites(w)[0].x).toBeCloseTo(core(sim, 1).x);
+    w.state.players[1].cpu = 0; core(sim, 1).hp = 0; run(sim, 1);
+    expect(m.outcome).toBe('victory'); expect(m.objectives.every((o) => o.done)).toBe(true);
+  });
+  it('is lost when Phantom overwrites the heap, after three warnings', () => {
+    const { sim, w, m, f } = start(); w.state.ai.length = 0;
+    garrison(sim, 1, 1); garrison(sim, 2, 1);
+    const ev = run(sim, 700, () => m.outcome !== 'playing');
+    expect(f.overwrite).toBe(100); expect(m.outcome).toBe('defeat');
+    expect(ev.filter((e) => e.type === 'message' && /overwritten \d+%/.test(e.text))).toHaveLength(3);
+    expect(w.cores(0)).toHaveLength(1);
+  });
+  it('sends raids from the enemy army itself, creating no units', () => {
+    const { sim, w, f } = start('normal'); let ghosts = 0;
+    const born = run(sim, 420).filter((e) => e.type === 'trained' && e.owner === 1).length;
+    for (const u of w.state.units.values()) if (u.tag === 'ghost') ghosts++;
+    const alive = [...w.state.units.values()].filter((u) => u.owner === 1).length;
+    expect(alive).toBeLessThanOrEqual(born + 4 + ghosts);
+    expect(owners(sim)).toContain(1); expect(f.overwrite).toBeGreaterThan(0);
+  });
+  it('sends saboteurs that the starting base survives, and saves exactly', () => {
+    const { sim, w, f } = start(); run(sim, 200);
+    expect(f.ghosts).toBe(1); expect(w.cores(0)).toHaveLength(1);
+    const b = Simulation.load(sim.save()), strip = (s: Simulation) => s.save().replace(/"savedAt":"[^"]*"/, '');
+    run(sim, 120); run(b, 120);
+    expect(b.world.tick).toBe(320 * TICK_RATE); expect(strip(b)).toBe(strip(sim));
+  });
+  it('gives the AI a playable board in skirmish', () => {
+    const sim = Simulation.create({ mode: 'skirmish', map: 'heap_exchange', enemy: 'virulence', difficulty: 'normal', seed: 3 });
+    run(sim, 1500, () => sim.world.state.mode.outcome !== 'playing');
+    expect(sim.world.state.mode.outcome).toBe('defeat');
+  });
+});
