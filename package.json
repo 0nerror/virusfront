@@ -1,9 +1,9 @@
 {
-  "name": "virusfront",
+  "name": "silicon-siege",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "VIRUSFRONT: System Under Siege - a browser real-time strategy game",
+  "description": "Silicon Siege - a browser real-time strategy game",
   "license": "PolyForm-Noncommercial-1.0.0",
   "engines": {
     "node": ">=20"

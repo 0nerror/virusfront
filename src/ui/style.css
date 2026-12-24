@@ -163,7 +163,6 @@ kbd { font: 600 13px var(--font); color: var(--copper); }
 .dialog.pause { width: min(400px, 100%); } .dialog.main { width: 380px; padding: 0; } .dialog.main::before, .dialog.main::after { display: none; }
 .dialog h1 { font-size: 30px; font-weight: 600; line-height: 1.1; } .dialog header p { color: var(--dim); font-size: 15px; margin-top: 3px; }
 .logo h1 { font-size: clamp(44px, 5.4vw, 72px); font-weight: 700; letter-spacing: .02em; color: #eafaff; text-shadow: 0 0 34px rgba(70, 200, 255, .5); }
-.logo p { color: var(--copper) !important; font-size: 21px !important; }
 nav { display: grid; gap: 7px; }
 .btn { min-height: 42px; padding: 8px 18px; border: 1px solid var(--line); background: linear-gradient(90deg, rgba(14, 42, 62, .95), rgba(8, 21, 35, .9)); text-align: left; font-size: 17px; }
 .btn:hover { border-color: var(--line-hi); background: linear-gradient(90deg, #17506f, #0b2236); color: #fff; }

@@ -4,6 +4,7 @@ import type { Quality } from '../render/stage';
 
 export interface Settings { volumes: Volumes; quality: Quality; /** Share of full resolution to draw at. */ resolution: number; edgeScroll: boolean; scrollSpeed: number; healthBars: boolean; shake: boolean }
 const DEFAULTS: Settings = { volumes: DEFAULT_VOLUMES, quality: 'medium', resolution: 1, edgeScroll: true, scrollSpeed: 1, healthBars: true, shake: true };
+// The game's first name. Changing these would lose everyone's saves, settings and progress.
 const KEY = 'virusfront.settings.v1', PROGRESS = 'virusfront.progress.v1';
 
 const read = (key: string): unknown => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };

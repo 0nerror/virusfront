@@ -55,7 +55,7 @@ export class Menus {
   main(): void {
     const continueSlot = el('div');
     this.show('main', null,
-      el('header', { class: 'logo' }, el('h1', { text: 'VIRUSFRONT' }), el('p', { text: 'System Under Siege' })),
+      el('header', { class: 'logo' }, el('h1', { text: 'SILICON SIEGE' })),
       el('nav', {}, continueSlot, this.button('Campaign', () => this.campaign(), 'primary'), this.button('Skirmish', () => this.skirmish()), this.button('Survival', () => this.survival()),
         this.button('Load game', () => void this.saves(false, () => this.main())), this.button('Settings', () => this.settings(() => this.main())), this.button('Controls', () => this.help(() => this.main()))));
     void listSaves().then((l) => { if (l[0] && continueSlot.isConnected) continueSlot.replaceWith(this.button(`Continue: ${l[0].detail}`, () => this.host.load(l[0]))); }).catch(() => {});

@@ -172,7 +172,7 @@ class App {
   get debug() { return { session: this.session, hud: this.hud, audio: this.audio, settings }; }
 }
 
-const loading = el('div', { class: 'loading' }, el('h1', { text: 'VIRUSFRONT' }), el('div', { class: 'bar' }, el('i')), el('p', { text: 'Loading the board' }));
+const loading = el('div', { class: 'loading' }, el('h1', { text: 'SILICON SIEGE' }), el('div', { class: 'bar' }, el('i')), el('p', { text: 'Loading the board' }));
 ui.append(loading);
 try {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('This browser or graphics driver does not support WebGL 2, which the game needs.');

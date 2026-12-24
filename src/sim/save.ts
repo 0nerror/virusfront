@@ -39,7 +39,7 @@ export function toSave(w: World, now = new Date()): SaveFile {
 export function parseSave(json: string): SaveFile {
   let f: SaveFile;
   try { f = JSON.parse(json) as SaveFile; } catch { throw new Error('Save file is not readable'); }
-  if (typeof f?.version !== 'number' || !f.state || !Array.isArray(f.fog)) throw new Error('Not a VIRUSFRONT save');
+  if (typeof f?.version !== 'number' || !f.state || !Array.isArray(f.fog)) throw new Error('Not a Silicon Siege save');
   if (f.version !== SAVE_VERSION) throw new Error(`Save version ${f.version} is not supported (expected ${SAVE_VERSION})`);
   return f;
 }

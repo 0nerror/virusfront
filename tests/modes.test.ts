@@ -27,7 +27,7 @@ describe('determinism and saves', () => {
   });
   it('rejects damaged, foreign and future saves', () => {
     expect(() => Simulation.load('{')).toThrow(/not readable/);
-    expect(() => Simulation.load('{"a":1}')).toThrow(/Not a VIRUSFRONT save/);
+    expect(() => Simulation.load('{"a":1}')).toThrow(/Not a Silicon Siege save/);
     const f = JSON.parse(quiet().save()); f.version = SAVE_VERSION + 1;
     expect(() => Simulation.load(JSON.stringify(f))).toThrow(/not supported/);
   });

@@ -1,9 +1,9 @@
-# VIRUSFRONT: System Under Siege
+# Silicon Siege
 
 A real-time strategy game set inside a computer. You run System Defense against four malware factions:
 Virulence, Lockdown, Phantom and Zero Day. Built with TypeScript, Three.js and Vite as a static site.
 
-Repository: https://github.com/0nerror/virusfront
+Repository: https://github.com/0nerror/silicon-siege
 
 ## Status
 
@@ -32,10 +32,10 @@ No touch controls. Some browsers reserve Ctrl+number for tabs; Alt+number also s
 Needs Node.js 20 or newer and Git.
 
 ```bash
-git clone https://github.com/0nerror/virusfront.git
+git clone https://github.com/0nerror/silicon-siege.git
 ```
 ```bash
-cd virusfront && npm ci
+cd silicon-siege && npm ci
 ```
 ```bash
 npm run dev
@@ -60,6 +60,9 @@ Then open the address it prints. The assets are copied into place automatically.
 | `npx tsx tools/show-map.ts [map]` | Prints a map as text |
 
 ## Asset kit
+
+The game was first called VIRUSFRONT. The art kit, the asset paths and the browser storage keys keep that name, so the kit
+stays untouched and existing saves still load.
 
 The original art lives in `virusfront-kit/` and is never modified. `npm run assets:sync` copies only the runtime
 files into `public/assets/virusfront/`, which Git ignores; `dev` and `build` run it for you.
