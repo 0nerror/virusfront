@@ -9,7 +9,7 @@ import { UNITS } from '../src/data/units';
 import { NavGrid } from '../src/sim/nav';
 
 describe('definitions', () => {
-  it('names the kit's 47 distinct entities and terrain pieces for the kit', () => {
+  it('names 47 distinct entities and terrain pieces for the kit', () => {
     expect(new Set(REQUIRED_MODELS).size).toBe(REQUIRED_MODELS.length);
     expect(REQUIRED_MODELS.length).toBe(23 + 14 + 10);
   });
