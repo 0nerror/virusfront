@@ -13,7 +13,7 @@ import { Minimap } from './minimap';
 import { ME, type Session } from './session';
 
 interface Cmd {
-  key: string; label: string; icon: string; tip: string;
+  key: string; label: string; short?: string; icon: string; tip: string;
   cost?: Cost; supply?: number; problem?: string | null; active?: boolean;
   /** 0..1 of a cooldown still to run. */
   cooling?: number;
@@ -25,6 +25,12 @@ const SLOTS = 15;
 const ABILITY_ICON: Record<AbilityId, string> = {
   overclock: 'cpu', barrier: 'hold', deep_scan: 'scan', afterburner: 'move', containment: 'quarantine', patch_pulse: 'repair', trace: 'scan', sandbox_field: 'quarantine',
   purge: 'attack', sinkhole: 'bandwidth', infest: 'quarantine', encrypt: 'quarantine', sabotage: 'attack', shroud: 'hold', stomp: 'attack', phase_dash: 'move',
+};
+/** Button captions for names too long for a card slot. Tooltips show the full name. */
+const SHORT: Record<string, string> = {
+  security_operations_center: 'Security Ops', threat_intelligence_hub: 'Threat Hub', memory_extractor: 'Memory Extract', command_kernel: 'Kernel', encryption_node: 'Encrypt Node', umbrella_interceptor: 'Umbrella', quarantine_drone: 'Q-Drone',
+  heuristic_analysis: 'Heuristics', deep_packet_inspection: 'Deep Inspect', behavioral_analysis: 'Behavior Study', polymorphic_detection: 'Poly Detect', kernel_hardening: 'Harden Kernel', quantum_encryption: 'Quantum Encrypt',
+  distributed_processing: 'Distrib. Process', zero_trust_architecture: 'Zero Trust', ai_threat_prediction: 'AI Predict', autonomous_response: 'Auto Response', containment: 'Contain',
 };
 const ARMOR = { light: 'Light', medium: 'Medium', heavy: 'Heavy', air: 'Air', structure: 'Structure' };
 export const nameOf = (id: DefId): string => (id in UNITS ? UNITS[id as UnitId].name : id in BUILDINGS ? BUILDINGS[id as BuildingId].name : id === 'processor_node' ? 'Processor Node' : 'Memory Bank');
@@ -124,11 +130,11 @@ export class Hud {
       if (!b.built) return [{ key: 'x', label: 'Cancel', icon: a.icon('stop'), tip: `Stop construction and recover ${b.progress === 0 ? 'the full cost' : `${Math.round(BALANCE.constructionRefund * 100)}% of the cost`}.`, run: () => { s.issue({ type: 'cancel_build', building: b.id }); } }];
       for (const id of UNIT_IDS) if (UNITS[id].producedAt.includes(b.def) && FACTIONS[me.faction].units.includes(id)) {
         const u = UNITS[id];
-        out.push({ key: next(), label: u.name, icon: a.portrait(id), tip: `${u.description}${u.ability ? `\nAbility: ${ABILITIES[u.ability].name}. ${ABILITIES[u.ability].description}` : ''}\n${u.buildTime}s to train.`, cost: u.cost, supply: u.supply, problem: trainProblem(w, b, id), run: () => { s.issue({ type: 'train', building: b.id, unit: id }); } });
+        out.push({ key: next(), label: u.name, short: SHORT[id], icon: a.portrait(id), tip: `${u.description}${u.ability ? `\nAbility: ${ABILITIES[u.ability].name}. ${ABILITIES[u.ability].description}` : ''}\n${u.buildTime}s to train.`, cost: u.cost, supply: u.supply, problem: trainProblem(w, b, id), run: () => { s.issue({ type: 'train', building: b.id, unit: id }); } });
       }
       for (const id of TECH_IDS) if (TECHS[id].at === b.def && !me.techs.includes(id)) {
         const t = TECHS[id];
-        out.push({ key: next(), label: t.name, icon: a.icon('research'), tip: `${t.effect}\n${t.time}s to research.`, cost: t.cost, problem: researchProblem(w, b, id), run: () => { s.issue({ type: 'research', building: b.id, tech: id }); } });
+        out.push({ key: next(), label: t.name, short: SHORT[id], icon: a.icon('research'), tip: `${t.effect}\n${t.time}s to research.`, cost: t.cost, problem: researchProblem(w, b, id), run: () => { s.issue({ type: 'research', building: b.id, tech: id }); } });
       }
       const up = BUILDINGS[b.def].upgrade;
       if (up && b.level < 2) out.push({ key: next(), label: up.name, icon: a.icon('build'), tip: `${Math.round((up.damage - 1) * 100)}% more damage, +${up.range} range, +${up.hp} hit points.\n${up.time}s to install.`, cost: up.cost, problem: upgradeProblem(w, b), run: () => { s.issue({ type: 'upgrade', building: b.id }); } });
@@ -140,7 +146,7 @@ export class Hud {
     const units = s.units();
     if (!units.length) return [];
     if (s.buildMenu) {
-      const out: Cmd[] = FACTIONS[me.faction].buildings.map((id, i) => ({ key: GRID[i], label: BUILDINGS[id].name, icon: a.portrait(id), tip: `${BUILDINGS[id].description}\n${BUILDINGS[id].buildTime}s with one miner; more miners build faster.`, cost: BUILDINGS[id].cost, problem: buildProblem(w, ME, id), active: s.mode.type === 'build' && s.mode.def === id, run: () => { s.mode = { type: 'build', def: id }; } }));
+      const out: Cmd[] = FACTIONS[me.faction].buildings.map((id, i) => ({ key: GRID[i], label: BUILDINGS[id].name, short: SHORT[id], icon: a.portrait(id), tip: `${BUILDINGS[id].description}\n${BUILDINGS[id].buildTime}s with one miner; more miners build faster.`, cost: BUILDINGS[id].cost, problem: buildProblem(w, ME, id), active: s.mode.type === 'build' && s.mode.def === id, run: () => { s.mode = { type: 'build', def: id }; } }));
       out.push({ key: 'x', label: 'Back', icon: a.icon('stop'), tip: 'Close the build list (Esc).', run: () => { s.mode = { type: 'select' }; s.buildMenu = false; } });
       return out;
     }
@@ -161,7 +167,7 @@ export class Hud {
       if (!ab || !group.length || out.length >= SLOTS - 1) continue;
       const d = ABILITIES[ab], left = Math.max(0, Math.min(...group.map((u) => u.abilityReadyAt - w.tick)) / TICK_RATE);
       out.push({
-        key: keys[k++] ?? '', label: d.name, icon: a.icon(ABILITY_ICON[ab]), tip: `${UNITS[id].name}: ${d.description}\nRecharges in ${d.cooldown}s.`, problem: left > 0 ? `Ready in ${Math.ceil(left)}s` : null, cooling: left / d.cooldown,
+        key: keys[k++] ?? '', label: d.name, short: SHORT[ab], icon: a.icon(ABILITY_ICON[ab]), tip: `${UNITS[id].name}: ${d.description}\nRecharges in ${d.cooldown}s.`, problem: left > 0 ? `Ready in ${Math.ceil(left)}s` : null, cooling: left / d.cooldown,
         active: s.mode.type === 'ability' && s.mode.ability === ab,
         run: () => { if (d.target === 'self') s.issue({ type: 'ability', units: ids, ability: ab }, true); else s.mode = { type: 'ability', ability: ab }; },
       });
@@ -222,7 +228,7 @@ export class Hud {
       const c = this.cmds[i];
       toggle(sl.btn, 'empty', !c); sl.btn.tabIndex = c ? 0 : -1;
       if (!c) return;
-      image(sl.img, c.icon); text(sl.key, c.key.toUpperCase()); text(sl.label, c.label);
+      image(sl.img, c.icon); text(sl.key, c.key.toUpperCase()); text(sl.label, c.short ?? c.label);
       sl.btn.setAttribute('aria-disabled', String(!!c.problem)); sl.btn.setAttribute('aria-label', c.problem ? `${c.label}: ${c.problem}` : c.label);
       toggle(sl.btn, 'active', !!c.active); sl.cool.style.height = `${(c.cooling ?? 0) * 100}%`;
     });

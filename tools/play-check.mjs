@@ -53,13 +53,17 @@ const controls = async (g) => {
   let p = await g.at(core.x, core.z, 1);
   await page.mouse.click(p.x, p.y); await g.frames();
   expect(await g.game((s, id) => s.selected[0] === id, core.id), 'left click selects the core');
-  await page.locator('.cmd', { hasText: 'Data Miner' }).click();
+  await page.locator('.cmd[aria-label^="Data Miner"]').click();
   expect(await g.game((s, id) => s.world.state.buildings.get(id).queue.length === 1, core.id), 'train button queues a miner');
   await page.keyboard.press('q');
   expect(await g.game((s, id) => s.world.state.buildings.get(id).queue.length === 2, core.id), 'train hotkey');
-  await g.frames(8);
+  // Paused, so nothing but the refund can change the bank.
+  await page.keyboard.press('p'); await g.frames(8);
+  const bank = () => g.game((s, id) => [s.player.cpu, s.world.state.buildings.get(id).queue.length], core.id), b0 = await bank();
   await page.locator('.queue button').nth(1).click();
-  expect(await g.game((s, id) => s.world.state.buildings.get(id).queue.length === 1 && s.player.cpu === 250, core.id), 'queue click cancels and refunds');
+  const b1 = await bank();
+  expect(b0[1] === 2 && b1[1] === 1 && b1[0] - b0[0] === 50, `queue click cancels and refunds in full ${JSON.stringify([b0, b1])}`);
+  await page.keyboard.press('p');
   const node = await g.game((s) => { const n = [...s.world.state.nodes.values()].find((k) => k.def === 'memory_bank' && s.world.canSee(0, k)); return { x: n.x, z: n.z, id: n.id }; });
   p = await g.at(node.x, node.z, 0.4);
   await page.mouse.click(p.x, p.y, { button: 'right' });
@@ -83,10 +87,12 @@ const controls = async (g) => {
   // Build a factory through the menu, on a real spot.
   await g.game((s, id) => s.select([id]), one.id);
   await page.keyboard.press('b'); await g.frames(12);
-  expect(await page.locator('.cmd', { hasText: 'Packet Factory' }).count() === 1, 'B opens the build list');
-  const locked = page.locator('.cmd', { hasText: 'Sandbox Facility' });
+  expect(await page.locator('.cmd[aria-label^="Packet Factory"]').count() === 1, 'B opens the build list');
+  const clipped = await page.evaluate(() => [...document.querySelectorAll('.cmd:not(.empty) span')].filter((n) => n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent));
+  expect(!clipped.length, `button labels fit: ${clipped}`);
+  const locked = page.locator('.cmd[aria-label^="Sandbox Facility"]');
   expect(await locked.getAttribute('aria-disabled') === 'true' && /Requires/.test(await locked.getAttribute('aria-label')), 'locked structures say why');
-  await page.locator('.cmd', { hasText: 'Packet Factory' }).click();
+  await page.locator('.cmd[aria-label^="Packet Factory"]').click();
   p = await g.at(core.x, core.z); await page.mouse.move(p.x, p.y); await g.frames(3);
   expect(await page.locator('.aim-help.bad').textContent() === 'Blocked', 'bad placement explains itself');
   await page.mouse.click(p.x, p.y);
@@ -143,10 +149,16 @@ const controls = async (g) => {
   await page.keyboard.press('+'); expect(await g.game((s) => s.speed === 1.5), 'speed changes');
   await page.keyboard.press('Escape'); if (await g.game((s) => s.mode.type === 'select') && !(await page.locator('.menus.on').count())) await page.keyboard.press('Escape');
   await g.click('Save game'); await page.locator('.save-new input').fill('Check'); await page.locator('.save-new button').click(); await page.locator('.save', { hasText: 'Check' }).waitFor();
-  const before = await g.game((s) => ({ t: s.world.tick, n: s.world.state.units.size, cpu: s.player.cpu, b: s.world.state.buildings.size }));
+  const before = await g.game((s) => s.sim.save());
   await g.open(); await g.click('Load game'); await page.locator('.save', { hasText: 'Check' }).getByRole('button', { name: 'Load' }).click(); await g.frames();
-  const after = await g.game((s) => ({ t: s.world.tick, n: s.world.state.units.size, cpu: s.player.cpu, b: s.world.state.buildings.size }));
-  expect(after.n === before.n && after.b === before.b && after.t - before.t < 60 && Math.abs(after.cpu - before.cpu) < 40, `a reload restores the match ${JSON.stringify([before, after])}`);
+  // Replay the state from before the reload to the same tick: both games must match exactly.
+  const same = await g.game((s, json) => {
+    const ref = s.sim.constructor.load(json), from = ref.world.tick;
+    while (ref.world.tick < s.world.tick) ref.tick();
+    const plain = (sim) => JSON.stringify({ ...JSON.parse(sim.save()), savedAt: '' });
+    return { ok: plain(ref) === plain(s.sim), from, to: s.world.tick };
+  }, before);
+  expect(same.ok && same.from > 1000, `a reload continues the identical match ${JSON.stringify(same)}`);
 };
 
 const endings = async (g) => {
