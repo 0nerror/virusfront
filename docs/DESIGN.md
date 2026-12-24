@@ -36,8 +36,20 @@ or it will give away Trojan Probes and cloaked units.
 - **Zero Day** weights its army by what it has seen (between half and double its normal mix), prefers the route with
   fewest known turrets, and its units build up to 30% resistance to repeated damage types.
 
-## Assumptions to check against the kit
+## Rendering
+
+- Units are the kit's GLB models, not its sprite sheets: they turn smoothly, cast shadows and stay sharp when zoomed.
+  The sprites serve as HUD portraits.
+- `assets.ts` merges each model into one mesh per moving pivot and stores its material values as vertex attributes,
+  so every copy of a part is one draw call. `pose.ts` animates the named pivots.
+- The ground is real geometry. Its texture is photographed from the kit's tile models at start-up, then blended by tile
+  type and corruption in the shader, which also moves packets along the traces.
+- Models keep their own faction paint. Only shared structures and miners used by an enemy are recolored.
+- Fog is one texture sampled by every lit material. Hidden entities are never drawn, picked, logged or shown on the minimap.
+- Graphics quality (Low, Medium, High) and render resolution are player settings.
+
+## Kit facts the code relies on
 
 - `malware_spore`, `ransom_drone`, `phantom_manta` and `zero_wraith` fly; the other enemy units walk.
 - Footprints: cores 5x5; factories, SOC and Sandbox Facility 4x4; clusters, extractors and hub 3x3; the rest 2x2.
-- Enemy workers and support structures reuse the player models with a faction material.
+- glTF mesh nodes reuse pivot names, so pivots are the named nodes that have no mesh.

@@ -17,3 +17,6 @@ jobs:
       - name: Validate the asset kit
         if: hashFiles('virusfront-kit/manifest.json') != ''
         run: npm run assets:check
+      - name: Build the site
+        if: hashFiles('virusfront-kit/manifest.json') != ''
+        run: npm run build

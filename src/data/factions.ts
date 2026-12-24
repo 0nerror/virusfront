@@ -15,10 +15,10 @@ const list: FactionDef[] = [
     units: ['data_miner', 'spam_blocker', 'firewall_trooper', 'port_scanner', 'umbrella_interceptor', 'quarantine_drone', 'patch_bot', 'packet_sniffer', 'sandbox_unit', 'rootkit_hunter', 'ddos_sinkhole'],
     buildings: ['command_kernel', 'cpu_cluster', 'memory_extractor', 'packet_factory', 'firewall_array', 'security_operations_center', 'network_relay', 'sandbox_facility', 'encryption_node', 'threat_intelligence_hub'],
   },
-  enemy('virulence', 'Virulence', 'Cheap, fast and everywhere.', 'infection_core', 0x7dff3a, ['worm_runner', 'infection_brood', 'malware_spore']),
+  enemy('virulence', 'Virulence', 'Cheap, fast and everywhere.', 'infection_core', 0xff4634, ['worm_runner', 'infection_brood', 'malware_spore']),
   enemy('lockdown', 'Lockdown', 'Everything you own, sealed.', 'ransom_vault', 0xff9d2e, ['encryptor', 'cipher_siege', 'ransom_drone']),
-  enemy('phantom', 'Phantom', 'Already inside.', 'phantom_gateway', 0xb45cff, ['rootkit_stalker', 'phantom_manta', 'trojan_probe']),
-  enemy('zero_day', 'Zero Day', 'It learns.', 'zero_nexus', 0xff3355, ['zero_hydra', 'zero_titan', 'zero_wraith']),
+  enemy('phantom', 'Phantom', 'Already inside.', 'phantom_gateway', 0xa45cff, ['rootkit_stalker', 'phantom_manta', 'trojan_probe']),
+  enemy('zero_day', 'Zero Day', 'It learns.', 'zero_nexus', 0xff74dc, ['zero_hydra', 'zero_titan', 'zero_wraith']),
 ];
 
 export const FACTIONS = Object.fromEntries(list.map((f) => [f.id, f])) as Record<FactionId, FactionDef>;

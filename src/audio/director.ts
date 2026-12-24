@@ -16,7 +16,7 @@ const ABILITY_CUE: Record<AbilityId, CueId> = {
 export class AudioDirector {
   readonly mixer: Mixer;
   readonly sfx: Sfx;
-  readonly music: Music;
+  music: Music;
   private heat = 0;
 
   constructor(readonly ctx: BaseAudioContext, enemy: FactionId = 'system_defense', volumes: Volumes = DEFAULT_VOLUMES) {
@@ -33,6 +33,9 @@ export class AudioDirector {
     d.startAmbience(); d.music.start();
     return d;
   }
+
+  /** Starts the score over in the given enemy's mode. */
+  score(enemy: FactionId): void { this.music.stop(); this.heat = 0; this.music = new Music(this.mixer, enemy); this.music.start(); }
 
   /** Call every frame. */
   update(seconds: number, lookAhead = 0.25): void {

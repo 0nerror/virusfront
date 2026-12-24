@@ -7,38 +7,17 @@ Repository: https://github.com/0nerror/virusfront
 
 ## Status
 
+Playable: the first campaign mission, skirmish against any of the four factions on two maps, and survival.
+
 | Part | State |
 | --- | --- |
-| Simulation: economy, building, production, research, combat, abilities, fog, stealth | Working, tested |
-| Enemy commander (all four factions, three difficulties) | Working, tested |
-| Modes: skirmish, survival, first campaign mission | Rules working, tested |
-| Save and load | Working, tested |
-| Audio: 37 layered effects, adaptive music, ambience, limiter | Working, measured in Chromium; not yet connected to a playable screen |
-| Asset sync and validation | Working; not yet run on the real kit |
-| Renderer, HUD, menus, input | **Not started: needs `virusfront-kit/`** |
+| Simulation, enemy commander, modes, saves | Working, tested |
+| Renderer, HUD, menus, controls | Working, tested in Chromium with real mouse and keyboard input |
+| Audio | Working, measured in Chromium |
+| Later campaign missions (Memory Wars, Hostile Takeover, Zero Day) | Not started |
 
-There is nothing to open in a browser yet.
-
-## Asset kit
-
-The original art lives in `virusfront-kit/` in the project root and is tracked in Git. It is **not in the
-repository yet**. From the computer that has it:
-
-```bash
-git clone https://github.com/0nerror/virusfront.git
-```
-```bash
-cp -r /path/to/virusfront-kit virusfront/
-```
-```bash
-cd virusfront && npm ci && npm run assets:check
-```
-```bash
-git add virusfront-kit && git commit -m "Add original asset kit" && git push
-```
-
-`npm run assets:sync` copies the runtime files into `public/assets/virusfront/`, which Git ignores. The kit
-itself is never modified.
+Known limits: tested only in Chromium so far, without a graphics card, so frame rate on real hardware is unmeasured.
+No touch controls. Some browsers reserve Ctrl+number for tabs; Alt+number also sets a control group.
 
 ## Set up
 
@@ -50,9 +29,19 @@ git clone https://github.com/0nerror/virusfront.git
 ```bash
 cd virusfront && npm ci
 ```
+```bash
+npm run dev
+```
+
+Then open the address it prints. The assets are copied into place automatically. Development also serves
+`/assets.html`, which lines up every unit on the board (`?set=walk` and `?set=buildings` show the rest).
 
 | Command | What it does |
 | --- | --- |
+| `npm run dev` | Copies assets and starts the development server |
+| `npm run build` | Copies assets, checks types and writes the static site to `dist/` |
+| `npm run preview` | Serves `dist/` locally |
+| `npm run play:check` | Plays the game in Chromium and checks the result. Set `CHROMIUM` if your browser is not found. Add `-- folder` for screenshots |
 | `npm test` | Runs every test |
 | `npm run typecheck` | Checks types |
 | `npm run assets:check` | Validates the kit: missing files, atlas sizes, alpha, damaged models |
@@ -61,6 +50,18 @@ cd virusfront && npm ci
 | `npm run sim -- [faction\|all] [easy\|normal\|hard] [matches] [map]` | Plays AI-vs-AI matches in the terminal |
 | `npx tsx tools/autoplay.ts campaign\|survival [seed]` | Lets the AI play your side, to check pacing |
 | `npx tsx tools/show-map.ts [map]` | Prints a map as text |
+
+## Asset kit
+
+The original art lives in `virusfront-kit/` and is never modified. `npm run assets:sync` copies only the runtime
+files into `public/assets/virusfront/`, which Git ignores; `dev` and `build` run it for you.
+
+## Publish
+
+`dist/` is a plain static site with relative paths, so any static host or subfolder works. Nothing is published
+automatically. To use GitHub Pages: in the repository settings, open Pages and set the source to GitHub Actions,
+then run the "Publish to Pages" workflow by hand from the Actions tab. Pages sites are public. On a private
+repository Pages needs a paid GitHub plan; otherwise upload `dist/` to a host that suits you.
 
 ## Working from several computers
 
@@ -78,6 +79,8 @@ git push
 
 - `src/data/` typed definitions: units, structures, abilities, research, factions, maps, balance
 - `src/sim/` the deterministic game, with no rendering or browser code
+- `src/render/` Three.js stage, terrain, instanced models, animation and effects
+- `src/ui/` HUD, input, minimap, menus, settings and saves
 - `src/audio/` mixer, synthesized effects, music, and the director that maps game events to sound
 - `scripts/` asset sync and validation
 - `tools/` developer utilities

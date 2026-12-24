@@ -46,8 +46,8 @@ if (vFx.z < 0.99 && dither(gl_FragCoord.xy) > vFx.z) discard;
   float e = max(vEmis.r, max(vEmis.g, vEmis.b));
   vec3 glow = mix(vEmis, vTint.rgb * e, vTint.a * step(0.02, vEmis.b - vEmis.r));
   float off = vFx.w * (0.75 + 0.25 * sin(uTime * 9.0));
-  totalEmissiveRadiance += glow * 0.5 * (1.0 - off * 0.9) + off * vec3(0.5, 0.16, 0.02) * 0.35;
-  totalEmissiveRadiance += vFx.x * vec3(1.0, 0.75, 0.6);
+  totalEmissiveRadiance += glow * 0.4 * (1.0 - off * 0.9) + off * vec3(0.5, 0.16, 0.02) * 0.35;
+  totalEmissiveRadiance += vFx.x * vec3(0.42, 0.3, 0.24);
   if (vFx.y < 500.0) totalEmissiveRadiance += vec3(1.0, 0.55, 0.15) * 2.2 * smoothstep(0.14, 0.0, vFx.y - vWorld.y);
 }`)
       .replace('#include <opaque_fragment>', `

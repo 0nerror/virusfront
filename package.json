@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "assets:sync": "node scripts/sync-assets.mjs",
     "assets:check": "node scripts/sync-assets.mjs --check",
+    "play:check": "node tools/play-check.mjs",
     "audio:check": "node tools/audio-check.mjs",
     "sim": "tsx tools/headless.ts"
   },

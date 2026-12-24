@@ -71,10 +71,16 @@ export class Simulation {
   }
 
   /** Runs whole ticks for `seconds` of play and returns their events plus the render interpolation factor. */
-  advance(seconds: number): { events: SimEvent[]; alpha: number } {
+  advance(seconds: number, before?: () => void, after?: (events: SimEvent[]) => void): { events: SimEvent[]; alpha: number } {
     this.accumulator = Math.min(this.accumulator + seconds, MAX_CATCH_UP);
     const events: SimEvent[] = [];
-    while (this.accumulator >= DT) { this.accumulator -= DT; events.push(...this.tick()); }
+    while (this.accumulator >= DT) {
+      this.accumulator -= DT;
+      before?.();
+      const e = this.tick();
+      after?.(e);
+      events.push(...e);
+    }
     return { events, alpha: this.accumulator * TICK_RATE };
   }
 

@@ -50,8 +50,8 @@ export class GameView {
   /** Set by the asset scene to show everything. */
   reveal = false;
 
-  constructor(canvas: HTMLCanvasElement, assets: Assets, private world: World, readonly player: number, quality: Quality) {
-    this.stage = new Stage(canvas, quality);
+  constructor(canvas: HTMLCanvasElement, assets: Assets, private world: World, readonly player: number, quality: Quality, scale = 1) {
+    this.stage = new Stage(canvas, quality, scale);
     this.terrain = new Terrain(world.map, assets, this.stage.renderer, this.stage.scene);
     this.fx = new Effects(assets, this.stage.scene);
     this.models = new ModelBatches(assets, this.stage.scene, quality !== 'low');

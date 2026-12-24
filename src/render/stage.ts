@@ -15,15 +15,15 @@ export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   readonly target = new THREE.Vector3(48, 0, 48);
   /** World units from top to bottom of the screen. */
-  span = 26;
+  span = 23;
   private readonly sun = new THREE.DirectionalLight(0xfff1de, 2.3);
   private composer: EffectComposer | null = null;
   private shake = 0;
+  shakeScale = 1;
   private readonly env: THREE.Texture;
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly quality: Quality) {
+  constructor(readonly canvas: HTMLCanvasElement, readonly quality: Quality, private scale = 1) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: quality === 'low', powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'high' ? 2 : quality === 'medium' ? 1.25 : 1));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.92;
     this.scene.background = new THREE.Color(0x02050a);
@@ -51,8 +51,10 @@ export class Stage {
     this.resize();
   }
 
+  setScale(v: number): void { if (v !== this.scale) { this.scale = v; this.resize(); } }
   resize(): void {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality === 'high' ? 2 : this.quality === 'medium' ? 1.25 : 1) * this.scale);
     this.renderer.setSize(w, h, false);
     this.composer?.setPixelRatio(this.renderer.getPixelRatio());
     this.composer?.setSize(w, h);
@@ -60,7 +62,7 @@ export class Stage {
   }
   get aspect(): number { return (this.canvas.clientWidth || 1) / (this.canvas.clientHeight || 1); }
 
-  addShake(v: number): void { this.shake = Math.min(0.5, this.shake + v); }
+  addShake(v: number): void { this.shake = Math.min(0.5, this.shake + v * this.shakeScale); }
 
   private aim(): void {
     const c = this.camera, h = this.span / 2;
@@ -86,14 +88,21 @@ export class Stage {
     if (this.composer) this.composer.render(dt); else this.renderer.render(this.scene, this.camera);
   }
 
-  private readonly ray = new THREE.Raycaster();
+  /** Applies camera changes at once, for code that picks again in the same event. */
+  refresh(): void { this.aim(); }
+
+  private readonly caster = new THREE.Raycaster();
   private readonly plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  ray(px: number, py: number): THREE.Ray {
+    const b = this.canvas.getBoundingClientRect();
+    this.caster.setFromCamera(new THREE.Vector2(((px - b.left) / b.width) * 2 - 1, 1 - ((py - b.top) / b.height) * 2), this.camera);
+    return this.caster.ray;
+  }
   /** Board point under a screen position. `heightAt` refines the hit on raised ground. */
   pick(px: number, py: number, heightAt?: (x: number, z: number) => number): { x: number; z: number } {
-    const b = this.canvas.getBoundingClientRect(), out = new THREE.Vector3();
-    this.ray.setFromCamera(new THREE.Vector2(((px - b.left) / b.width) * 2 - 1, 1 - ((py - b.top) / b.height) * 2), this.camera);
+    const ray = this.ray(px, py), out = new THREE.Vector3();
     let y = 0;
-    for (let i = 0; i < (heightAt ? 4 : 1); i++) { this.plane.constant = -y; this.ray.ray.intersectPlane(this.plane, out); if (heightAt) y = heightAt(out.x, out.z); }
+    for (let i = 0; i < (heightAt ? 4 : 1); i++) { this.plane.constant = -y; ray.intersectPlane(this.plane, out); if (heightAt) y = heightAt(out.x, out.z); }
     return { x: out.x, z: out.z };
   }
   private readonly tmp = new THREE.Vector3();
@@ -108,5 +117,5 @@ export class Stage {
     this.target.x += right * Math.cos(YAW) + up * Math.sin(YAW);
     this.target.z += -right * Math.sin(YAW) + up * Math.cos(YAW);
   }
-  dispose(): void { this.env.dispose(); this.composer?.dispose(); this.renderer.dispose(); }
+  dispose(): void { this.env.dispose(); this.composer?.dispose(); this.renderer.dispose(); /* Browsers cap live contexts, so give this one back now. */ this.renderer.forceContextLoss(); }
 }

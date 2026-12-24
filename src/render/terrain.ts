@@ -43,7 +43,7 @@ function bakeTiles(renderer: THREE.WebGLRenderer, assets: Assets): { color: THRE
   const wrap = (d: Uint8Array): THREE.DataArrayTexture => {
     const t = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, TEX, TEX, TILES.length);
     t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true;
-    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;  t.needsUpdate = true;
     return t;
   };
   return { color: wrap(color), normal: wrap(normal) };
@@ -72,20 +72,26 @@ export class Terrain {
     const kind = new Uint8Array(S * S * 2);
     for (let i = 0; i < S * S; i++) { kind[i * 2] = map.tiles[i] === 'highway_tile' ? 255 : 0; kind[i * 2 + 1] = map.tiles[i] === 'security_tile' ? 255 : 0; }
     const kinds = tex(kind, THREE.LinearFilter), baked = bakeTiles(renderer, assets);
-    this.owned.push(baked.color, baked.normal);
+    const noise = noiseTexture();
+    this.owned.push(baked.color, baked.normal, noise);
 
-    const ground = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.35, envMapIntensity: 0.35, side: THREE.FrontSide });
+    const ground = new THREE.MeshLambertMaterial();
     ground.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, shared, { uCorrupt: { value: this.corruption }, uKind: { value: kinds }, uColor: { value: baked.color }, uNormal: { value: baked.normal } });
+      Object.assign(s.uniforms, shared, { uCorrupt: { value: this.corruption }, uKind: { value: kinds }, uNoise: { value: noise }, uColor: { value: baked.color }, uNormal: { value: baked.normal } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld; varying vec3 vUp;').replace('#include <project_vertex>', '#include <project_vertex>\nvWorld = transformed; vUp = normal;');
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
-varying vec3 vWorld; varying vec3 vUp; uniform sampler2D uCorrupt; uniform sampler2D uKind; uniform sampler2DArray uColor; uniform sampler2DArray uNormal;
+varying vec3 vWorld; varying vec3 vUp; uniform sampler2D uCorrupt; uniform sampler2D uKind; uniform sampler2D uNoise; uniform sampler2DArray uColor; uniform sampler2DArray uNormal;
 ${FOG_GLSL}
 float gGlow; vec3 gColor; vec3 gN;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
-float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }`)
+float vnoise(vec2 p) { return texture2D(uNoise, p / 64.0).r; }
+// Most of the board is one tile kind, so the others are only read where they show.
+void layer(inout vec4 c, inout vec4 n, vec2 uv, vec2 dx, vec2 dy, float id, float k) {
+  if (k < 0.004) return;
+  c = mix(c, textureGrad(uColor, vec3(uv, id), dx, dy), k); n = mix(n, textureGrad(uNormal, vec3(uv, id), dx, dy), k);
+}`)
         .replace('#include <color_fragment>', `
 {
   bool wall = vUp.y < 0.5;
@@ -95,18 +101,18 @@ float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
   float road = smoothstep(0.42, 0.58, k.r + edge * 0.15), sec = smoothstep(0.42, 0.58, k.g + edge * 0.15) * (1.0 - road);
   float rot = texture2D(uCorrupt, vWorld.xz * uFogScale).r;
   float bad = smoothstep(0.35, 0.75, rot + edge * 0.9 * step(0.01, rot));
-  vec4 c = texture(uColor, vec3(uv, 0.0)), n = texture(uNormal, vec3(uv, 0.0));
-  c = mix(c, texture(uColor, vec3(uv, 1.0)), road); n = mix(n, texture(uNormal, vec3(uv, 1.0)), road);
-  c = mix(c, texture(uColor, vec3(uv, 3.0)), sec); n = mix(n, texture(uNormal, vec3(uv, 3.0)), sec);
-  c = mix(c, texture(uColor, vec3(uv, 2.0)), bad); n = mix(n, texture(uNormal, vec3(uv, 2.0)), bad);
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  vec4 c = vec4(0.0), n = vec4(0.5, 0.5, 0.0, 1.0);
+  layer(c, n, uv, dx, dy, 0.0, step(road + sec, 0.996) * step(bad, 0.996));
+  layer(c, n, uv, dx, dy, 1.0, road); layer(c, n, uv, dx, dy, 3.0, sec); layer(c, n, uv, dx, dy, 2.0, bad);
   // Large, soft wear so the repeat never reads as wallpaper.
   float wear = vnoise(vWorld.xz * 0.11) * 0.6 + vnoise(vWorld.xz * 0.43) * 0.4;
   vec3 base = pow(c.rgb, vec3(2.2));
   float cyan = step(base.r, base.b);
-  base *= mix(1.0, 0.72, cyan); gColor = base; gN = vec3(n.x * 2.0 - 1.0, 0.0, n.y * 2.0 - 1.0);
+  base *= mix(1.0, 0.46, cyan); gColor = base; gN = vec3(n.x * 2.0 - 1.0, 0.0, n.y * 2.0 - 1.0);
   // The tile paint is a mid tone; the board has to sit well below the units in value.
   float trace = smoothstep(0.02, 0.2, c.a) + step(0.25, base.r - base.b);
-  diffuseColor.rgb = base * mix(0.16 + wear * 0.2, 0.5, clamp(trace, 0.0, 1.0)) * (wall ? 0.6 : 1.0);
+  diffuseColor.rgb = base * mix(0.16 + wear * 0.2, 0.5, clamp(trace, 0.0, 1.0)) * (wall ? 1.9 : 1.0);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.004, 0.006) + base * 0.5, bad * 0.6);
   // Circuits are powered in patches rather than all at once.
   float live = smoothstep(0.38, 0.72, vnoise(vWorld.xz * 0.16 + 7.0));
@@ -117,7 +123,10 @@ float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
   float az = fract(vWorld.z * 0.09 + uTime * (0.22 + 0.3 * hash(vec2(cell.x, 5.0))) + hash(vec2(cell.x, 7.0)));
   float packet = max(smoothstep(0.965, 0.995, ax), smoothstep(0.965, 0.995, az));
   float pulse = bad * (0.35 + 0.35 * sin(uTime * 1.6 + vWorld.x * 0.7 + vWorld.z * 0.5));
-  gGlow = c.a * (0.02 + 0.10 * live + 1.5 * packet * (1.0 - bad) + 0.08 * road + pulse) * (0.6 + 0.4 * cyan);
+  // A lit seam runs along the lip of every raised level.
+  float lip = wall ? smoothstep(0.09, 0.05, abs(vWorld.y - 1.24)) + 0.7 * smoothstep(0.07, 0.04, abs(vWorld.y + 0.06)) : 0.0;
+  gColor = mix(gColor, mix(vec3(0.9, 0.42, 0.1), vec3(0.9, 0.05, 0.03), bad), lip);
+  gGlow = lip * 0.55 + (1.0 - lip) * c.a * (0.02 + 0.08 * live + 1.5 * packet * (1.0 - bad) + 0.08 * road + pulse) * (0.6 + 0.4 * cyan);
 }`)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (vUp.y > 0.5) normal = normalize(normal + (viewMatrix * vec4(gN, 0.0)).xyz * 0.8);')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += gColor * gGlow;')
@@ -178,6 +187,21 @@ gl_FragColor=vec4(c*fogLight(vWorld.xz),1.0); }`,
     }
   }
   dispose(): void { this.group.removeFromParent(); for (const o of this.owned) o.dispose(); }
+}
+
+/** Tiling value noise, one lattice point every 4 texels. */
+function noiseTexture(): THREE.DataTexture {
+  const N = 256, L = 64, lattice = new Float32Array(L * L), d = new Uint8Array(N * N);
+  let seed = 90210;
+  for (let i = 0; i < lattice.length; i++) { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; lattice[i] = seed / 0x7fffffff; }
+  const ease = (t: number): number => t * t * (3 - 2 * t);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const ix = x >> 2, iy = y >> 2, fx = ease((x & 3) / 4), fy = ease((y & 3) / 4), at = (a: number, b: number): number => lattice[(b % L) * L + (a % L)];
+    d[y * N + x] = 255 * ((at(ix, iy) * (1 - fx) + at(ix + 1, iy) * fx) * (1 - fy) + (at(ix, iy + 1) * (1 - fx) + at(ix + 1, iy + 1) * fx) * fy);
+  }
+  const t = new THREE.DataTexture(d, N, N, THREE.RedFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
 }
 
 /** Four corner heights per cell. Ramp corners meet their neighbours; cliffs keep a sharp step. */
