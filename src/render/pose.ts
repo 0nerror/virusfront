@@ -27,7 +27,8 @@ export function pose(model: Model, p: PoseInput): THREE.Matrix4[] {
   E.set(p.dying * 0.5, p.facing, p.dying * 0.35, 'YXZ');
   Q.setFromEuler(E);
   const k = p.scale * (1 - p.dying * 0.55);
-  pool[0].compose(P.set(p.x, p.y - p.dying * 0.3, p.z), Q, S.set(k, k, k));
+  const lunge = p.recoil * 0.12 * k * (model.parts.some(part => part.name.startsWith('Limb')) ? 1 : 0);
+  pool[0].compose(P.set(p.x + Math.sin(p.facing) * lunge, p.y - p.dying * 0.3, p.z + Math.cos(p.facing) * lunge), Q, S.set(k, k, k));
   const stride = p.walked * 2.6;
   for (let i = 1; i < model.parts.length; i++) {
     const part = model.parts[i], n = part.name;

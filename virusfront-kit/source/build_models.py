@@ -314,6 +314,8 @@ def distinctive(id,typ,faction):
         elif id=='memory_bank':
             for x in [-.70,0,.70]:
                 for y in [-.48,0,.48]:box((x,y,1.87),(.36,.28,.14),E,b=.025)
+exec(compile((ROOT/'source'/'motherboard_art.py').read_text(), 'motherboard_art.py', 'exec'))
+
 def clear():
     bpy.ops.object.select_all(action='DESELECT')
     for o in list(scene.objects):
@@ -321,6 +323,8 @@ def clear():
 def pose(state,i,n):
     t=2*pi*i/max(n,1)
     root.location=(0,0,0);root.rotation_euler=(0,0,0)
+    if state=='attack' and any(tag.startswith('spider') for tag,_,_ in animated):
+        root.location.y=-.15*sin(pi*i/max(n-1,1))
     for tag,o,base in animated:
         o.location=base;o.rotation_euler=(0,0,0)
         if state=='move':
@@ -346,12 +350,10 @@ def export(id):
 def render(id,typ,faction,kind,render_anim):
     global root,animated
     clear();use(faction);animated=[];root=bpy.data.objects.new(id,None);scene.collection.objects.link(root)
-    if typ=='unit':
-        {'bot':bot,'tank':tank,'air':air,'drone':drone,'spider':spider}[kind](id)
-    elif typ=='building':building(id)
-    else:terrain(id)
-    distinctive(id,typ,faction)
-    export(id)
+    if typ=='unit':unit_board(id)
+    elif typ=='building':building_board(id)
+    else:terrain_board(id)
+    if '--states' not in sys.argv:export(id)
     cell=128 if typ=='unit' else 256
     # 36 px per world unit (128/3.55 or 256/7.11); anchor at 0.77 and 0.73 respectively
     # Orthographic camera points at height above floor; fixed anchor per cell.
@@ -364,6 +366,7 @@ def render(id,typ,faction,kind,render_anim):
     if typ=='unit' and not render_anim: specs={'idle':1,'attack':3} if kind in ('tank','air') else {'idle':1,'move':4}
     if typ=='terrain': specs={'idle':1}
     for state,n in specs.items():
+        if '--states' in sys.argv and state not in sys.argv[sys.argv.index('--states')+1].split(','):continue
         for d in range(directions):
             # raw camera order S, SW, W, NW, N, NE, E, SE; packer reverses it
             a=d*pi/4

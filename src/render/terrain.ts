@@ -108,15 +108,18 @@ void layer(inout vec4 c, inout vec4 n, vec2 uv, vec2 dx, vec2 dy, float id, floa
   // Large, soft wear so the repeat never reads as wallpaper.
   float wear = vnoise(vWorld.xz * 0.11) * 0.6 + vnoise(vWorld.xz * 0.43) * 0.4;
   vec3 base = pow(c.rgb, vec3(2.2));
-  float cyan = step(base.r, base.b);
-  base *= mix(1.0, 0.46, cyan); gColor = base; gN = vec3(n.x * 2.0 - 1.0, 0.0, n.y * 2.0 - 1.0);
+  float cyan = step(base.r, base.b) * step(base.g, base.b + 0.03);
+  base *= mix(1.0, 0.76, cyan); gColor = base; gN = vec3(n.x * 2.0 - 1.0, 0.0, n.y * 2.0 - 1.0);
   // The tile paint is a mid tone; the board has to sit well below the units in value.
-  float trace = smoothstep(0.02, 0.2, c.a) + step(0.25, base.r - base.b);
-  diffuseColor.rgb = base * mix(0.16 + wear * 0.2, 0.5, clamp(trace, 0.0, 1.0)) * (wall ? 1.9 : 1.0);
+  float trace = smoothstep(0.02, 0.2, c.a) + smoothstep(0.07, 0.24, base.r - base.b);
+  diffuseColor.rgb = base * mix(0.28 + wear * 0.24, 0.62, clamp(trace, 0.0, 1.0)) * (wall ? 1.9 : 1.0);
+  // Matte solder mask microstructure; subtle enough to keep selection rings readable.
+  float grain = vnoise(vWorld.xz * 10.7);
+  diffuseColor.rgb *= mix(0.88, 1.08, grain);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.004, 0.006) + base * 0.5, bad * 0.6);
   // Circuits are powered in patches rather than all at once.
   float live = smoothstep(0.38, 0.72, vnoise(vWorld.xz * 0.16 + 7.0));
-  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.22, 0.28, 0.3), cyan * clamp(trace, 0.0, 1.0) * (1.0 - live) * (1.0 - bad));
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.22, 0.28, 0.3), cyan * clamp(c.a, 0.0, 1.0) * (1.0 - live) * (1.0 - bad));
   // Packets run along the copper and cyan traces.
   vec2 cell = floor(uv * 5.0 + 0.5);
   float ax = fract(vWorld.x * 0.09 - uTime * (0.22 + 0.3 * hash(vec2(cell.y, 3.0))) + hash(vec2(cell.y, 9.0)));

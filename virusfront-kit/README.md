@@ -1,7 +1,7 @@
-# VIRUSFRONT — System Under Siege
-## v0.1 original RTS art and integration kit
+# SILICON SIEGE
+## Motherboard art overhaul
 
-This is a usable **prototype art library**, not the game executable. The source models and renders are original stylized mechanical/industrial designs. They are intentionally consistent in scale, viewpoint, faction color and sprite layout. The approved painted concept art is included separately as a visual target; it is not an atlas and should never be drawn as a unit.
+This is the game’s **motherboard-native art library**, not the game executable. Every model has been rebuilt around recognizable electronics: routed copper traces, exposed silicon dies, solder joints, DIMM-style memory, connector pins, ceramic chip packages and heat sinks. They are intentionally consistent in scale, viewpoint, faction color and sprite layout. The approved painted concept art is included separately as a visual target; it is not an atlas and should never be drawn as a unit.
 
 ### What's included
 - 11 System Defense units, including the Data Miner worker.
@@ -39,7 +39,7 @@ Use the actual metadata per asset. For missing movement/attack atlas, use idle s
 GLB is glTF 2.0, Y up, front local +Z. Blender source local -Y transforms to GLB +Z. Each file uses mesh materials including emissive accents, and some articulated parts such as Hip_1, Knee_1, WeaponPivot and FlightBody are named nodes. No skeletal rig and no baked GLB animation clips. Use named child transforms for procedural animation or the sprite atlases. The models share an original design language but are not exact reproductions of the earlier AI-painted concepts.
 
 ### Source files
-source/build_models.py can rebuild all GLBs and raw sprite frames using Blender 4.3+.
+source/build_models.py loads source/motherboard_art.py and can rebuild all GLBs and raw sprite frames using Blender 4.3+.
 
     blender -b -t 7 -P source/build_models.py -- /absolute/path/to/kit
     python3 source/package_assets.py /absolute/path/to/kit
@@ -53,4 +53,4 @@ reference/approved-concept.png is the previously approved concept artwork. refer
 The new model designs, rendered sprites, VFX, icons and source scripts were generated for this project. No StarCraft, Command & Conquer, or other commercial game assets are included. Use the new art and choose the final game name/branding independently. The earlier reference images are illustrative original AI concepts, not an assertion of a trademark clearance.
 
 ### Known limitations
-This is an initial asset release rather than finished commercial game art. No motion-captured animation, bespoke death sequences, voiceover or music, hand-painted texture maps, baked skeletal rigs, animated building construction, or integrated RTS engine is shipped. Some motion is stylized and simple. Actual rendering, scale, frame selection, draw order, performance and gameplay must be tested in Claude's engine. The mesh files are static poses with named transform nodes; the sprite atlas animations are independent from them.
+This is an initial asset release rather than finished commercial game art. No motion-captured animation, bespoke death sequences, voiceover or music, hand-painted texture maps, baked skeletal rigs, animated building construction, or integrated RTS engine is shipped. Some motion is stylized and simple. Actual rendering, scale, frame selection, draw order, performance and gameplay must be tested in the game engine. The mesh files are static poses with named transform nodes; the sprite atlas animations are independent from them.

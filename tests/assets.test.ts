@@ -47,4 +47,15 @@ describe('asset check', () => {
 const real = path.resolve(__dirname, '../virusfront-kit');
 describe.skipIf(!existsSync(real))('virusfront-kit', () => {
   it('has every required model and no broken references', async () => { expect((await check(real, REQUIRED_MODELS)).problems).toEqual([]); });
+  it('keeps animated pivot counts within the runtime pose pool and embeds every buffer', async () => {
+    const pivot = /^(Hip|Knee|Torso|Arm|WeaponPivot|Wheel|FlightBody|DroneBody|Scanner|Carapace|Limb)/;
+    for (const id of REQUIRED_MODELS) {
+      const bytes = await readFile(path.join(real, 'models', id + '.glb'));
+      const size = bytes.readUInt32LE(12);
+      const gltf = JSON.parse(bytes.subarray(20, 20 + size).toString('utf8'));
+      expect(gltf.buffers.every((b: { uri?: string }) => !b.uri), id).toBe(true);
+      const count = gltf.nodes.filter((n: { name?: string; mesh?: number }) => n.mesh === undefined && pivot.test(n.name ?? '')).length;
+      expect(count + 1, id).toBeLessThanOrEqual(24);
+    }
+  });
 });
