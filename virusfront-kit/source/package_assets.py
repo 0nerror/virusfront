@@ -7,7 +7,7 @@ from collections import Counter
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
 root=Path(sys.argv[1]);raw=root/'raw';registry=json.loads((root/'source/render_registry.json').read_text())
-dirs=['S','SE','E','NE','N','NW','W','SW']; manifest={'schemaVersion':1,'game':'Virusfront: System Under Siege','spriteConvention':{'unitDirections':dirs,'layout':'direction rows, animation frame columns','origin':'top-left image coordinates','cellUnits':128,'cellStructures':256,'unitPixelsPerWorldUnit':36,'unitFacing':'screen heading relative to camera','glbFacing':'local +Z, Y-up','atlasFiltering':'nearest or linear without mipmaps; inset UVs half a pixel'},'assets':{},'vfx':{},'ui':{}}
+dirs=['S','SE','E','NE','N','NW','W','SW']; manifest={'schemaVersion':1,'game':'Silicon Siege','spriteConvention':{'unitDirections':dirs,'layout':'direction rows, animation frame columns','origin':'top-left image coordinates','cellUnits':128,'cellStructures':256,'unitPixelsPerWorldUnit':36,'unitFacing':'screen heading relative to camera','glbFacing':'local +Z, Y-up','atlasFiltering':'nearest or linear without mipmaps; inset UVs half a pixel'},'assets':{},'vfx':{},'ui':{}}
 stats={'modelCount':0,'atlasCount':0,'renderedFrameCount':0,'transparentFrames':0,'clippedFrames':[],'warnings':[]}
 def pngcheck(im,desc,strict=True):
     assert im.mode=='RGBA',desc
@@ -109,7 +109,7 @@ for nm,col,fn in [('cpu',cyan,cpu),('data',green,data),('bandwidth',gold,net),('
 # unit portraits are cropped to their static sprites but kept in a stable button frame.
 for id,r in manifest['assets'].items():
     if r['type']!='unit':continue
-    im=Image.open(root/r['animations']['idle']['texture']).crop((0,0,r['frameWidth'],r['frameHeight']))
+    im=Image.open(root/r['animations']['idle']['texture']).crop((0,r['frameHeight'],r['frameWidth'],2*r['frameHeight']))
     im=im.crop(im.getbbox());im.thumbnail((52,51),Image.Resampling.LANCZOS)
     canvas=Image.new('RGBA',(64,64));dr=ImageDraw.Draw(canvas);dr.rounded_rectangle((3,3,60,60),8,fill=(13,25,40,255),outline=(46,104,132,255),width=2);canvas.alpha_composite(im,((64-im.width)//2,56-im.height))
     path=f'ui/unit_{id}.png';canvas.save(root/path);manifest['ui'][f'unit_{id}']=path
@@ -128,7 +128,7 @@ for label,fa,typ in groups:
         order=['system_defense','virulence','lockdown','phantom','zero_day'];a.sort(key=lambda r:order.index(r['faction']))
     blocks.append((label,a))
 height=110+sum(44+math.ceil(len(a)/countcol)*tileh for _,a in blocks)+25
-board=Image.new('RGB',(width,height),(10,20,32));d=ImageDraw.Draw(board);d.text((24,18),'VIRUSFRONT  /  RENDERED ASSET KIT',font=title,fill=(197,238,255));d.text((26,61),'Original 3D models and actual sprites · orthographic renders · prototype art direction',font=f,fill=(139,173,193))
+board=Image.new('RGB',(width,height),(10,20,32));d=ImageDraw.Draw(board);d.text((24,18),'SILICON SIEGE  /  RENDERED ASSET KIT',font=title,fill=(197,238,255));d.text((26,61),'Original 3D models and actual sprites · orthographic renders · prototype art direction',font=f,fill=(139,173,193))
 y=95
 for label,a in blocks:
     d.text((24,y),label.upper(),font=head,fill=(102,203,245));y+=28

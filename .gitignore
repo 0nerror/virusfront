@@ -16,3 +16,6 @@ coverage/
 
 # Rebuilt from virusfront-kit/ by scripts/sync-assets.mjs
 public/assets/virusfront/
+
+# Intermediate Blender renders
+virusfront-kit/raw/
